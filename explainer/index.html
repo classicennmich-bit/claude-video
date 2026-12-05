@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سيدي سليمان: اسم واحد</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, curious storyteller in Darija, like a short social explainer
+   IDEA: an old hand-tinted atlas page coming alive, pins dropping like stamps
+   PICTURE: big 2D map of Morocco + Algeria, animated pins and connecting arcs
+   COLOUR and TYPE: sand ground, deep terracotta Morocco, olive Algeria, saffron accent; Cairo
+   LAYOUT: 16:9 stage on top, subtitle bar under the map, scene dots + play controls */
+:root{color-scheme:light dark;--bg:light-dark(#f3e6cc,#1b140d);--ink:light-dark(#2a1a0e,#f3e6cc);--sea:light-dark(#bcd6d4,#13262a);--ma:light-dark(#c4553a,#b24a31);--dz:light-dark(#7f8f4a,#66753a);--acc:#f2b233;--card:light-dark(#fff8ea,#2a1f14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Cairo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,48px) max(4vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4.5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.sub{margin:0 0 18px;opacity:.8}
+.stage{position:relative;aspect-ratio:16/9;background:var(--sea);border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -20px #0006}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{position:absolute;inset-inline:4%;bottom:5%;background:var(--card);color:var(--ink);border-radius:14px;padding:12px 18px;font-size:clamp(14px,2vw,21px);font-weight:700;box-shadow:0 8px 20px -10px #0007;transition:opacity .4s,transform .4s}
+.cap.h{opacity:0;transform:translateY(10px)}
+.land{stroke:#0003;stroke-width:1.5;transition:opacity .8s}
+.pin{transition:transform .6s cubic-bezier(.3,1.6,.5,1),opacity .4s;transform-box:fill-box;transform-origin:50% 100%}
+.pin.off{opacity:0;transform:translateY(-30px) scale(.4)}
+.pin text{font:700 15px Cairo,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.arc{fill:none;stroke:var(--acc);stroke-width:3;stroke-dasharray:6 6;opacity:0;transition:opacity .8s}
+.arc.on{opacity:.9}
+.big{font:900 54px Cairo,sans-serif;fill:var(--ink);opacity:0;transition:opacity .8s}
+.big.on{opacity:1}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+button{font:700 16px Cairo,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--ma);color:#fff;cursor:pointer}
+button.alt{background:var(--card);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dots{display:flex;gap:6px;margin-inline-start:auto}
+.dots i{width:12px;height:12px;border-radius:50%;background:#0002;display:block}
+.dots i.on{background:var(--acc)}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:22px}
+.list div{background:var(--card);border-radius:14px;padding:14px 18px}
+.list b{display:block;font-size:18px}
+.note{font-size:13px;opacity:.7;margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){.cap{position:static;border-radius:0;margin:0}.stage{aspect-ratio:auto;height:auto}.stage svg{position:static;height:auto;aspect-ratio:16/9}}
+</style></head><body>
+<div class="band">
+<h1>سيدي سليمان… اسم واحد، بزاف ديال القصص</h1>
+<p class="sub">فيديو شرح متحرك بالخرائط على المدن اللي عندها نفس السمية فالمغرب والجزائر.</p>
+<div class="stage" id="st">
+<svg viewBox="0 0 1600 900" id="map" aria-label="خريطة مبسطة ديال المغرب والجزائر"></svg>
+<div class="cap" id="cap"></div>
+</div>
+<div class="ctl">
+<button id="play">⏸ وقّف</button><button class="alt" id="prev">← اللي قبل</button><button class="alt" id="next">اللي من بعد →</button><button class="alt" id="re">↺ من الأول</button>
+<div class="dots" id="dots"></div>
+</div>
+<div class="list" id="list"></div>
+<p class="note">الخريطة مبسطة والمواقع تقريبية، غير للشرح. التاريخ المحلي ديال كل منطقة خاصو يتّحقق من مصادر محلية.</p>
+</div>
+<script>
+{
+const P=(lon,lat)=>[ (lon+14)*58+120, (37.5-lat)*58+40 ];
+const poly=a=>a.map(([x,y])=>P(x,y).join(',')).join(' ');
+const MA=[[-1.8,35.1],[-2.2,35.1],[-3,35.3],[-5.3,35.9],[-5.9,35.8],[-6.4,35],[-6.9,34],[-8.5,33.3],[-9.3,32.5],[-9.8,31.4],[-9.7,30.4],[-10.3,29.3],[-11.5,28.2],[-13,27.7],[-8.7,27.7],[-8.7,28.7],[-7,29.5],[-5.5,30],[-4,30.8],[-3.6,31.6],[-1.2,32.1],[-1.5,32.8],[-1.7,34.6]];
+const DZ=[[-1.8,35.1],[-1.7,34.6],[-1.5,32.8],[-1.2,32.1],[-3.6,31.6],[-4,30.8],[-5.5,30],[-7,29.5],[-8.7,28.7],[-8.7,27.7],[-4.8,25],[0,21.5],[1.2,20.8],[3.3,19.1],[5.8,19.4],[11.9,23.5],[10,25],[9.4,26.3],[9.9,27.5],[9.7,28.4],[9.9,30.2],[8.5,32.4],[7.6,33.3],[8.3,34.6],[8.4,36.5],[8.6,36.9],[6.5,37.1],[5,36.8],[3,36.8],[1,36.5],[-0.6,35.8]];
+const places=[
+ {n:'سيدي سليمان',c:'المغرب · جهة الرباط سلا القنيطرة',p:[-5.93,34.26],k:'ma'},
+ {n:'سيدي سليمان الشراعة',c:'المغرب · الجهة الشرقية',p:[-2.2,34.82],k:'ma'},
+ {n:'سيدي سليمان (تيسمسيلت)',c:'الجزائر',p:[1.9,35.8],k:'dz'},
+ {n:'سيدي سليمان (البيض)',c:'الجزائر',p:[1.0,33.3],k:'dz'},
+ {n:'سيدي سليمان (تقرت)',c:'الجزائر',p:[6.05,33.2],k:'dz'},
+ {n:'سيدي سليمان (الوادي)',c:'الجزائر',p:[6.85,33.55],k:'dz'}];
+const scenes=[
+ {t:'واش كنت عارف بلي كاينين مدن فالمغرب والجزائر عندهم نفس الاسم؟',pins:[],big:'؟'},
+ {t:'بحال سيدي سليمان… ولكن واش هاد المدن عندها نفس الأصل؟',pins:[],big:'سيدي سليمان'},
+ {t:'فالمغرب كاينة مدينة سيدي سليمان…',pins:[0]},
+ {t:'…وكاينة حتى سيدي سليمان الشراعة فالجهة الشرقية.',pins:[0,1]},
+ {t:'وفالجزائر: فتيسمسيلت، فالبيض، فتقرت، وحتى فالوادي.',pins:[0,1,2,3,4,5]},
+ {t:'فالمغرب الكبير، بزاف ديال المناطق تسمّاو على أسماء الأولياء والشخصيات الدينية.',pins:[0,1,2,3,4,5],arc:1},
+ {t:'ولكن تشابه الاسم ما يعنيش أن مدينة تأسسات من أخرى، ولا أن عندهم نفس المؤسس.',pins:[0,1,2,3,4,5],sep:1},
+ {t:'باش نعرفو الحقيقة، خاص نبحثو فالتاريخ المحلي ديال كل منطقة.',pins:[0,1,2,3,4,5],sep:1},
+ {t:'الحدود فرّقات البلدان، ولكن الأسماء بقات كتفكرنا بتاريخ وثقافة مشتركة.',pins:[0,1,2,3,4,5],arc:1},
+ {t:'واش عندكم سيدي سليمان قريب منكم؟ كتبلنا فالكومنتير!',pins:[0,1,2,3,4,5],big:'💬'}];
+const svg=document.getElementById('map'),cap=document.getElementById('cap'),dots=document.getElementById('dots');
+const border=P(-1.7,34.6),bb=P(-1.2,32.1);
+svg.innerHTML=`<defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#0001"/></pattern></defs>
+<rect width="1600" height="900" fill="url(#g)"/>
+<polygon class="land" points="${poly(DZ)}" fill="var(--dz)"/>
+<polygon class="land" points="${poly(MA)}" fill="var(--ma)"/>
+<text x="${P(-8,31.5)[0]}" y="${P(-8,31.5)[1]}" font-size="40" font-weight="900" fill="#fff8" text-anchor="middle">المغرب</text>
+<text x="${P(3,29)[0]}" y="${P(3,29)[1]}" font-size="46" font-weight="900" fill="#fff8" text-anchor="middle">الجزائر</text>
+<line id="bd" x1="${border[0]}" y1="${border[1]}" x2="${bb[0]}" y2="${bb[1]}" stroke="var(--acc)" stroke-width="0" />
+<g id="arcs">${places.slice(1).map(p=>{const a=P(...places[0].p),b=P(...p.p),mx=(a[0]+b[0])/2,my=Math.min(a[1],b[1])-120;return `<path class="arc" d="M${a[0]} ${a[1]-30}Q${mx} ${my} ${b[0]} ${b[1]-30}"/>`}).join('')}</g>
+<g id="pins">${places.map((p,i)=>{const [x,y]=P(...p.p);const up=i%2?-1:1;return `<g class="pin off" id="p${i}"><path d="M${x} ${y}c-14-20-18-26-18-34a18 18 0 1 1 36 0c0 8-4 14-18 34z" fill="var(--acc)" stroke="#0006" stroke-width="2"/><circle cx="${x}" cy="${y-34}" r="7" fill="#fff"/><text x="${x}" y="${y+ (up>0?28:-62)}" text-anchor="middle">${p.n}</text></g>`}).join('')}</g>
+<text class="big" id="big" x="800" y="140" text-anchor="middle"></text>`;
+document.getElementById('list').innerHTML=places.map(p=>`<div><b>${p.n}</b>${p.c}</div>`).join('');
+dots.innerHTML=scenes.map(()=>'<i></i>').join('');
+let i=0,playing=true,tm;
+function show(n){i=(n+scenes.length)%scenes.length;const s=scenes[i];
+ cap.classList.add('h');setTimeout(()=>{cap.textContent=s.t;cap.classList.remove('h')},250);
+ places.forEach((_,k)=>document.getElementById('p'+k).classList.toggle('off',!s.pins.includes(k)));
+ svg.querySelectorAll('.arc').forEach(a=>a.classList.toggle('on',!!s.arc));
+ document.getElementById('bd').setAttribute('stroke-width',s.sep?8:0);
+ const b=document.getElementById('big');b.textContent=s.big||'';b.classList.toggle('on',!!s.big);
+ [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));
+ clearTimeout(tm);if(playing)tm=setTimeout(()=>show(i+1),5200)}
+const pb=document.getElementById('play');
+pb.onclick=()=>{playing=!playing;pb.textContent=playing?'⏸ وقّف':'▶ شغّل';show(i)};
+document.getElementById('next').onclick=()=>show(i+1);
+document.getElementById('prev').onclick=()=>show(i-1);
+document.getElementById('re').onclick=()=>show(0);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(i+1);if(e.key==='ArrowRight')show(i-1)});
+show(0);
+}
+</script></body></html>

@@ -1339,14 +1339,34 @@ def synth_audio(path, vo=None):
         return ((x * grain + tone) * e * gain).astype(np.float32)
 
     for t0, d in [(1.4, 1.8), (7.2, 1.6), (16.6, 1.6), (23.4, 1.4), (32.4, 1.8), (34.0, 1.4), (40.2, 1.2), (49.4, 1.6), (52.4, 1.8)]:
-        place(noise_sweep(d, 400, 3000, 0.5), t0 - d * 0.5, 0.55, pan=rng.uniform(-0.3, 0.3))
+        place(noise_sweep(d, 300, 5000, 0.5), t0 - d * 0.5, 0.9, pan=rng.uniform(-0.3, 0.3))
     for t0 in (6.2, 11.2, 15.3, 35.0, 55.5):
-        place(boom(0.75 if t0 != 55.5 else 1.0), t0, 0.7)
+        place(boom(0.9 if t0 != 55.5 else 1.2), t0, 1.0)
     for t0 in (6.6, 11.8, 15.9, 19.2, 26.4, 29.3, 36.0, 41.2, 43.4, 55.8):
         place(chime(1318.5 if t0 < 40 else 1567.98), t0, 1.0, pan=rng.uniform(-0.5, 0.5))
     for t0, d in [(9.2, 2.6), (11.2, 1.2), (15.3, 1.2), (19.0, 3.0), (25.0, 1.6), (26.4, 2.2), (27.0, 1.8), (28.2, 2.2),
                   (41.0, 5.0), (53.8, 2.0)]:
         place(pen(d, 0.05), t0, 1.0, pan=rng.uniform(-0.4, 0.4))
+    # Moroccan-style percussion (doum / tek) at 92 bpm, building through the story
+    def doum():
+        m = int(0.5 * SR); tt = np.arange(m) / SR
+        return (np.sin(2 * np.pi * (95 * np.exp(-tt * 3) + 55) * tt) * np.exp(-tt * 9)).astype(np.float32)
+
+    def tek():
+        m = int(0.12 * SR); tt = np.arange(m) / SR
+        x = rng.normal(0, 1, m) - np.convolve(rng.normal(0, 1, m), np.ones(4) / 4, "same")
+        return (x * np.exp(-tt * 45) * 0.5 + np.sin(2 * np.pi * 820 * tt) * np.exp(-tt * 30) * 0.4).astype(np.float32)
+    beat = 60 / 92
+    pattern = [(0, "D"), (1, "T"), (1.5, "T"), (2, "D"), (3, "T")]
+    perc_gain = lambda x: float(np.interp(x, [0, 7, 8, 22, 23.2, 32, 34, 40.5, 41, 49, 50, 55.4, 58], [0, 0, .35, .45, .7, .7, .4, .5, .8, .9, .5, .6, 0]))
+    bar = 0.0
+    while bar < DUR:
+        for off, kind in pattern:
+            tt0 = bar + off * beat
+            g = perc_gain(tt0)
+            if g > 0 and tt0 < DUR:
+                place(doum() if kind == "D" else tek(), tt0, g * (0.55 if kind == "D" else 0.22), pan=0 if kind == "D" else rng.uniform(-.3, .3))
+        bar += 4 * beat
     # ambient: wind over the map, distant city murmur in 3D scenes
     wind = np.convolve(rng.normal(0, 1, n).astype(np.float32), np.ones(200) / 200, "same") * 0.35
     city_amb = np.convolve(rng.normal(0, 1, n).astype(np.float32), np.ones(40) / 40, "same") * 0.15
@@ -1372,11 +1392,25 @@ def write_srt(path):
             f.write(f"{k}\n{ts(a)} --> {ts(b)}\n{ar}\n{en}\n\n")
 
 
+def mux(silent, wav, vo, out):
+    if vo:
+        fc = ("[2:a]aresample=48000,aformat=channel_layouts=stereo,volume=1.0,asplit=2[vo][sc];"
+              "[1:a]volume=0.8[m];[m][sc]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[bed];"
+              "[bed][vo]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]")
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-i", vo, "-filter_complex", fc,
+               "-map", "0:v", "-map", "[a]"]
+    else:
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-map", "0:v", "-map", "1:a"]
+    cmd += ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out]
+    subprocess.check_call(cmd)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(HERE, "out", "fez_documentary.mp4"))
     ap.add_argument("--vo", help="Darija voice-over (wav/mp3), aligned to t=0")
     ap.add_argument("--preview", nargs="*", type=float, help="render stills at these seconds and exit")
+    ap.add_argument("--audio-only", action="store_true", help="re-synthesize audio and remux onto build/video.mp4")
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
     args = ap.parse_args()
     print("building rasters...", flush=True)
@@ -1389,6 +1423,11 @@ def main():
             print("still", s, flush=True)
         return
     wav = os.path.join(BUILD, "sfx_music.wav")
+    if args.audio_only:
+        synth_audio(wav)
+        args.vo and None
+        mux(os.path.join(BUILD, "video.mp4"), wav, args.vo, args.out)
+        return
     print("synthesizing audio...", flush=True)
     synth_audio(wav)
     write_srt(os.path.splitext(args.out)[0] + ".srt")
@@ -1403,16 +1442,7 @@ def main():
                 print(f"frame {k}/{NF}", flush=True)
     ff.stdin.close()
     ff.wait()
-    if args.vo:
-        fc = ("[2:a]aresample=48000,aformat=channel_layouts=stereo,volume=1.0,asplit=2[vo][sc];"
-              "[1:a][sc]sidechaincompress=threshold=0.05:ratio=6:attack=20:release=400[bed];"
-              "[bed][vo]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]")
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-i", args.vo, "-filter_complex", fc,
-               "-map", "0:v", "-map", "[a]"]
-    else:
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-map", "0:v", "-map", "1:a"]
-    cmd += ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", args.out]
-    subprocess.check_call(cmd)
+    mux(silent, wav, args.vo, args.out)
     print("done:", args.out)
 
 

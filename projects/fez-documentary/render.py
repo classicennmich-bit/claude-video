@@ -292,7 +292,8 @@ def map_cam(t):
         return MapCam(*k[0][1:])
     for a, b in zip(k[:-1], k[1:]):
         if a[0] <= t <= b[0]:
-            u = ease3((t - a[0]) / (b[0] - a[0]))
+            u0 = (t - a[0]) / (b[0] - a[0])
+            u = 0.55 * u0 + 0.45 * ease3(u0)
             ls = math.log(a[3]) + (math.log(b[3]) - math.log(a[3])) * u
             s = math.exp(ls)
             if abs(b[3] - a[3]) / a[3] > 0.3:
@@ -698,7 +699,8 @@ def city_cam(t):
         for a, b in zip(k[:-1], k[1:]):
             if a[0] <= t <= b[0]:
                 break
-        u = ease3((t - a[0]) / (b[0] - a[0]))
+        u0 = (t - a[0]) / (b[0] - a[0])
+        u = 0.55 * u0 + 0.45 * ease3(u0)
     lerp = lambda p, q: tuple(pp + (qq - pp) * u for pp, qq in zip(p, q))
     return lerp(a[1], b[1]), lerp(a[2], b[2]), a[3] + (b[3] - a[3]) * u
 
@@ -879,12 +881,12 @@ def render_blueprint(t, t0, t1):
 # ------------------------------------------------------------ narration
 LINES = [  # start, end, Darija, English
     (0.4, 7.5, "شوفو هاد النقطة فشمال إفريقيا، هادي فاس. مدينة بعيدة على البحر، ولكن العالم كامل جا ليها. كيفاش؟", "This point in North Africa is Fez: far from the sea, yet the whole world came to it. How?"),
-    (7.6, 13.9, "عام ٧٨٩، إدريس الأول بنى أول نواة ديال المدينة، على الضفة الشرقية ديال واد فاس", "In 789, Idris I founded the first core of the city on the east bank of the Fez river."),
-    (15.1, 22.4, "ولدو إدريس الثاني بنى مدينة فالضفة الأخرى، وولات فاس عاصمة سياسية، مربوطة بوليلي، مكناس، تازة وطنجة", "His son Idris II built a city on the other bank; Fez became a capital linked to Walila, Meknes, Taza and Tangier."),
-    (23.2, 31.8, "فاس كاينة فبلاصة ذهبية، بين البحر والصحرا. القوافل كتمشي لسجلماسة، كتقطع الصحرا لتغازى ديال الملح، وتوصل لتمبكتو ديال الذهب", "A golden position between sea and Sahara: caravans went to Sijilmasa, across to Taghaza's salt and Timbuktu's gold."),
-    (32.0, 41.1, "التجارة جابت الناس، والناس بناو المدينة، دروب، أسواق وجوامع. وفي قلبها القرويين، اللي أسساتو فاطمة الفهرية عام ٨٥٩", "Trade brought people, and people built the city — alleys, markets, mosques — with al-Qarawiyyin, founded by Fatima al-Fihri in 859."),
-    (41.2, 50.1, "مع المرينيين، فاس رجعات عاصمة. تبنات المدارس، بحال العطارين والبوعنانية، اللي باقيين حتى لليوم، وجاو ليها العلماء والطلبة من بعيد", "Under the Marinids Fez was a capital again; madrasas like al-Attarine and Bou Inania, still standing, drew scholars from afar."),
-    (50.3, 55.3, "فاس ما غزاتش العالم بالسيف، ولكن العالم هو اللي جا يتلاقى فيها", "Fez did not conquer the world by the sword... the world came to meet in Fez."),
+    (7.6, 14.0, "عام ٧٨٩، إدريس الأول بنى أول نواة ديال المدينة، على الضفة الشرقية ديال واد فاس", "In 789, Idris I founded the first core of the city on the east bank of the Fez river."),
+    (14.0, 21.4, "ولدو إدريس الثاني بنى مدينة فالضفة الأخرى، وولات فاس عاصمة سياسية، مربوطة بوليلي، مكناس، تازة وطنجة", "His son Idris II built a city on the other bank; Fez became a capital linked to Walila, Meknes, Taza and Tangier."),
+    (21.5, 30.2, "فاس كاينة فبلاصة ذهبية، بين البحر والصحرا. القوافل كتمشي لسجلماسة، كتقطع الصحرا لتغازى ديال الملح، وتوصل لتمبكتو ديال الذهب", "A golden position between sea and Sahara: caravans went to Sijilmasa, across to Taghaza's salt and Timbuktu's gold."),
+    (30.3, 39.6, "التجارة جابت الناس، والناس بناو المدينة، دروب، أسواق وجوامع. وفي قلبها القرويين، اللي أسساتو فاطمة الفهرية عام ٨٥٩", "Trade brought people, and people built the city — alleys, markets, mosques — with al-Qarawiyyin, founded by Fatima al-Fihri in 859."),
+    (39.7, 48.8, "مع المرينيين، فاس رجعات عاصمة. تبنات المدارس، بحال العطارين والبوعنانية، اللي باقيين حتى لليوم، وجاو ليها العلماء والطلبة من بعيد", "Under the Marinids Fez was a capital again; madrasas like al-Attarine and Bou Inania, still standing, drew scholars from afar."),
+    (49.0, 53.9, "فاس ما غزاتش العالم بالسيف، ولكن العالم هو اللي جا يتلاقى فيها", "Fez did not conquer the world by the sword... the world came to meet in Fez."),
 ]
 
 
@@ -1231,9 +1233,9 @@ def frame(i):
         ov.text(W / 2, 390, "CONQUER THE WORLD", ("bold", int(70 + 10 * (1 - pop))), GOLD, a * ease((t - 0.35) / 0.15), anchor="mm")
         ov.text(W / 2, 485, "the world came to it", ("serif", 58), INK, a * ease((t - 0.9) / 0.3), anchor="mm")
     big_date(ov, t, 8.1, "789")
-    big_date(ov, t, 15.4, "808", 760)
-    big_date(ov, t, 38.6, "859", 700)
-    big_date(ov, t, 45.3, "1350", 860)
+    big_date(ov, t, 15.3, "808", 760)
+    big_date(ov, t, 38.0, "859", 700)
+    big_date(ov, t, 44.0, "1350", 860)
     header(ov, t, "LATE 8TH CENTURY", "The Idrisid Foundation", 8.0, 14.8, "التأسيس الإدريسي")
     header(ov, t, "809 ONWARD", "A Political Capital", 15.2, 23.0, "عاصمة سياسية")
     header(ov, t, "CROSSROADS", "Between the Mediterranean and the Sahara", 23.8, 32.2, "بين البحر والصحرا")

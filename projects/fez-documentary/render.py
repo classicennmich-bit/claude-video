@@ -140,7 +140,7 @@ def font(kind, size):
     if key not in FONTS:
         f = {"serif": "cormorant-garamond-latin-600-normal.woff", "serif5": "cormorant-garamond-latin-500-normal.woff",
              "sans": "inter-latin-600-normal.woff", "sans5": "inter-latin-500-normal.woff",
-             "ar": "noto-naskh-arabic-arabic-700-normal.woff", "ar5": "noto-naskh-arabic-arabic-500-normal.woff"}[kind]
+             "ar": "noto-naskh-arabic-arabic-700-normal.woff", "ar5": "noto-naskh-arabic-arabic-500-normal.woff", "bold": "DejaVuSans-Bold.ttf"}[kind]
         FONTS[key] = ImageFont.truetype(A(f), size)
     return FONTS[key]
 
@@ -903,23 +903,45 @@ def wrap(text, fnt, maxw, rtl=False):
     return lines
 
 
+VO_DUR = [6.87, 6.19, 7.18, 8.48, 9.14, 8.93, 4.70]  # spoken length of each line in the voice-over
+
+
 def subtitles(ov, t):
-    for a, b, ar, en in LINES:
-        al = win(t, a, b, 0.35, 0.35)
-        if al <= 0:
+    """Instagram-style kinetic captions: 3-word chunks, active word in gold."""
+    for k, (a, b, ar, en) in enumerate(LINES):
+        if not (a - 0.1 <= t <= b):
             continue
-        fa = font("ar", 46 * SS)
-        fe = font("serif5", 31 * SS)
-        la = wrap(ar, fa, 960 * SS, True)
-        le = wrap(en, fe, 900 * SS)
-        y = 1600 - 34 * (len(la) - 1)
-        # soft plate
-        ov.d.rounded_rectangle([60 * SS, (y - 70) * SS, (W - 60) * SS, (y + 68 * len(la) + 40 * len(le) - 10) * SS],
-                               radius=24 * SS, fill=(4, 10, 22, int(120 * al)))
-        for i, l in enumerate(la):
-            ov.text(W / 2, y + i * 64, l, ("ar", 46), (250, 246, 236), al, anchor="mm", rtl=True)
-        for i, l in enumerate(le):
-            ov.text(W / 2, y + len(la) * 68 - 22 + i * 40, l, ("serif5", 31), (214, 196, 160), al * 0.95, anchor="mm")
+        words = ar.replace("،", "").split()
+        wts = np.cumsum([0] + [len(w_) + 2 for w_ in words])
+        wt = a + wts / wts[-1] * VO_DUR[k]
+        cur = int(np.clip(np.searchsorted(wt, t, side="right") - 1, 0, len(words) - 1))
+        c0 = cur // 3 * 3
+        chunk = words[c0:c0 + 3]
+        tc = wt[c0]
+        pop = ease((t - tc) / 0.12)
+        al = win(t, a - 0.1, b, 0.1, 0.25)
+        fs = int(76 + 8 * (1 - pop))
+        fnt = font("ar", fs * SS)
+        widths = [fnt.getlength(w_, direction="rtl") for w_ in chunk]
+        gap = 22 * SS
+        tot = sum(widths) + gap * (len(chunk) - 1)
+        x = (W * SS + tot) / 2  # RTL: start from the right
+        y = (1560 + 14 * (1 - pop)) * SS
+        for wi, (w_, wd) in enumerate(zip(chunk, widths)):
+            col = GOLD if c0 + wi == cur else (255, 252, 244)
+            ov.d.text((x - wd, y), w_, font=fnt, fill=col + (int(255 * al),), anchor="lm", direction="rtl", language="ar",
+                      stroke_width=int(5 * SS), stroke_fill=(4, 10, 22, int(230 * al)))
+            x -= wd + gap
+
+
+def big_date(ov, t, t0, text, y=820):
+    a = win(t, t0, t0 + 2.3, 0.08, 0.4)
+    if a <= 0:
+        return
+    sc = 1 + 0.35 * (1 - ease((t - t0) / 0.25))
+    ov.text(W / 2, y, text, ("bold", int(210 * sc)), GOLD, a, anchor="mm", shadow=False)
+    ov.d.text((W / 2 * SS, y * SS), text, font=font("bold", int(210 * sc) * SS), fill=GOLD + (int(255 * a),), anchor="mm",
+              stroke_width=int(8 * SS), stroke_fill=(4, 10, 22, int(220 * a)))
 
 
 def chip(ov, x, y, text, a, col=GOLD):
@@ -1200,15 +1222,18 @@ def frame(i):
 
     # ------------------------------------------------ titles + subtitles
     ov = Overlay()
-    a = win(t, 0.5, 5.2, 0.9, 0.8)
+    a = win(t, 0.0, 4.2, 0.05, 0.5)
     if a > 0:
-        rise = (1 - ease((t - 0.5) / 1.2)) * 24
-        ov.text(W / 2, 250 + rise, "A HISTORICAL GEOGRAPHY", ("sans", 20), GOLD, a, anchor="mm", spacing=7)
-        ov.line([(W / 2 - 70, 286 + rise), (W / 2 + 70, 286 + rise)], GOLD, 1.5, a)
-        ov.text(W / 2, 360 + rise, "How Fez Became", ("serif", 78), INK, a, anchor="mm")
-        ov.text(W / 2, 444 + rise, "a City Where", ("serif", 78), INK, a, anchor="mm")
-        ov.text(W / 2, 528 + rise, "the World Met", ("serif", 78), INK, a, anchor="mm")
-        ov.text(W / 2, 620 + rise, "كيفاش فاس ولات مدينة تلاقى فيها العالم", ("ar5", 40), (232, 214, 176), a, anchor="mm", rtl=True)
+        pop = ease(t / 0.2)
+        ov.d.rounded_rectangle([60 * SS, 230 * SS, (W - 60) * SS, 560 * SS], radius=28 * SS, fill=(4, 10, 22, int(215 * a)),
+                               outline=GOLD + (int(200 * a),), width=int(2 * SS))
+        ov.text(W / 2, 300, "THIS CITY DIDN'T", ("bold", int(70 + 10 * (1 - pop))), INK, a, anchor="mm")
+        ov.text(W / 2, 390, "CONQUER THE WORLD", ("bold", int(70 + 10 * (1 - pop))), GOLD, a * ease((t - 0.35) / 0.15), anchor="mm")
+        ov.text(W / 2, 485, "the world came to it", ("serif", 58), INK, a * ease((t - 0.9) / 0.3), anchor="mm")
+    big_date(ov, t, 8.1, "789")
+    big_date(ov, t, 15.4, "808", 760)
+    big_date(ov, t, 38.6, "859", 700)
+    big_date(ov, t, 45.3, "1350", 860)
     header(ov, t, "LATE 8TH CENTURY", "The Idrisid Foundation", 8.0, 14.8, "التأسيس الإدريسي")
     header(ov, t, "809 ONWARD", "A Political Capital", 15.2, 23.0, "عاصمة سياسية")
     header(ov, t, "CROSSROADS", "Between the Mediterranean and the Sahara", 23.8, 32.2, "بين البحر والصحرا")
@@ -1224,8 +1249,19 @@ def frame(i):
         ov.text(W / 2, 1010 + rise, "فاس، مدينة تلاقى فيها العالم", ("ar", 46), GOLD, af, anchor="mm", rtl=True)
     subtitles(ov, t)
     out = ov.compose(base)
+    # Instagram-pace punch-in zoom + gold flash on every scene change, shake on hits
+    for tc in (7.6, 15.1, 23.2, 32.0, 41.2, 50.3):
+        if tc <= t < tc + 0.45:
+            u = (t - tc) / 0.45
+            z = 1 + 0.07 * (1 - ease(u))
+            sh = 6 * (1 - u) * math.sin(t * 90)
+            cw, ch = W / z, H / z
+            out = out.crop(((W - cw) / 2 + sh, (H - ch) / 2, (W + cw) / 2 + sh, (H + ch) / 2)).resize((W, H), Image.BICUBIC)
+            fl = 0.28 * (1 - ease(u / 0.35))
+            if fl > 0:
+                out = Image.blend(out, Image.new("RGB", (W, H), (255, 232, 180)), fl)
     # cut-in/out fade
-    fb = min(ease(t / 0.5), ease((DUR - t) / 0.6))
+    fb = min(1.0, ease((DUR - t) / 0.6))
     if fb < 1:
         out = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), out, fb)
     return out.tobytes()

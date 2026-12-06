@@ -878,13 +878,13 @@ def render_blueprint(t, t0, t1):
 
 # ------------------------------------------------------------ narration
 LINES = [  # start, end, Darija, English
-    (0.6, 6.6, "فاس، كيفاش ولات مدينة تلاقى فيها العالم؟", "Fez... how did it become a city where the world met?"),
-    (7.6, 14.6, "فآخر القرن الثامن، إدريس الأول بدا مستوطنة صغيرة على ضفة واد فاس", "In the late 8th century, Idris I founded a small settlement on the Fez river."),
-    (15.0, 22.6, "ولدو إدريس الثاني وسّع المدينة، وردّها مركز سياسي ديال الدولة الإدريسية", "His son Idris II expanded it into the political center of the Idrisid state."),
-    (23.2, 31.6, "الموقع ديالها كيربط الشمال بالجنوب، القوافل كتدوز من فاس لسجلماسة، ومن تما عبر الصحرا", "Its position linked north and south: caravans ran from Fez to Sijilmasa, and across the Sahara."),
-    (32.2, 40.2, "المدينة كبرات، جوامع، أسواق ودروب، وفي قلبها القرويين، اللي أسساتها فاطمة الفهرية عام ٨٥٩", "The city grew dense — mosques, markets, alleys — and at its heart al-Qarawiyyin, founded by Fatima al-Fihri in 859."),
-    (40.8, 49.2, "مع المرينيين، فاس رجعات عاصمة، تبنات المدارس، وجاو ليها الطلبة والعلماء والتجار من بعيد", "Under the Marinids Fez became a capital again; madrasas rose, and students, scholars and merchants came from afar."),
-    (49.8, 55.4, "فاس ما غزاتش العالم، ولكن العالم جا يتلاقى فيها", "Fez did not conquer the world... but the world came to meet in Fez."),
+    (0.4, 7.5, "شوفو هاد النقطة فشمال إفريقيا، هادي فاس. مدينة بعيدة على البحر، ولكن العالم كامل جا ليها. كيفاش؟", "This point in North Africa is Fez: far from the sea, yet the whole world came to it. How?"),
+    (7.6, 13.9, "عام ٧٨٩، إدريس الأول بنى أول نواة ديال المدينة، على الضفة الشرقية ديال واد فاس", "In 789, Idris I founded the first core of the city on the east bank of the Fez river."),
+    (15.1, 22.4, "ولدو إدريس الثاني بنى مدينة فالضفة الأخرى، وولات فاس عاصمة سياسية، مربوطة بوليلي، مكناس، تازة وطنجة", "His son Idris II built a city on the other bank; Fez became a capital linked to Walila, Meknes, Taza and Tangier."),
+    (23.2, 31.8, "فاس كاينة فبلاصة ذهبية، بين البحر والصحرا. القوافل كتمشي لسجلماسة، كتقطع الصحرا لتغازى ديال الملح، وتوصل لتمبكتو ديال الذهب", "A golden position between sea and Sahara: caravans went to Sijilmasa, across to Taghaza's salt and Timbuktu's gold."),
+    (32.0, 41.1, "التجارة جابت الناس، والناس بناو المدينة، دروب، أسواق وجوامع. وفي قلبها القرويين، اللي أسساتو فاطمة الفهرية عام ٨٥٩", "Trade brought people, and people built the city — alleys, markets, mosques — with al-Qarawiyyin, founded by Fatima al-Fihri in 859."),
+    (41.2, 50.1, "مع المرينيين، فاس رجعات عاصمة. تبنات المدارس، بحال العطارين والبوعنانية، اللي باقيين حتى لليوم، وجاو ليها العلماء والطلبة من بعيد", "Under the Marinids Fez was a capital again; madrasas like al-Attarine and Bou Inania, still standing, drew scholars from afar."),
+    (50.3, 55.3, "فاس ما غزاتش العالم بالسيف، ولكن العالم هو اللي جا يتلاقى فيها", "Fez did not conquer the world by the sword... the world came to meet in Fez."),
 ]
 
 
@@ -908,16 +908,16 @@ def subtitles(ov, t):
         al = win(t, a, b, 0.35, 0.35)
         if al <= 0:
             continue
-        fa = font("ar", 50 * SS)
+        fa = font("ar", 46 * SS)
         fe = font("serif5", 31 * SS)
-        la = wrap(ar, fa, 940 * SS, True)
+        la = wrap(ar, fa, 960 * SS, True)
         le = wrap(en, fe, 900 * SS)
         y = 1600 - 34 * (len(la) - 1)
         # soft plate
         ov.d.rounded_rectangle([60 * SS, (y - 70) * SS, (W - 60) * SS, (y + 68 * len(la) + 40 * len(le) - 10) * SS],
                                radius=24 * SS, fill=(4, 10, 22, int(120 * al)))
         for i, l in enumerate(la):
-            ov.text(W / 2, y + i * 68, l, ("ar", 50), (250, 246, 236), al, anchor="mm", rtl=True)
+            ov.text(W / 2, y + i * 64, l, ("ar", 46), (250, 246, 236), al, anchor="mm", rtl=True)
         for i, l in enumerate(le):
             ov.text(W / 2, y + len(la) * 68 - 22 + i * 40, l, ("serif5", 31), (214, 196, 160), al * 0.95, anchor="mm")
 

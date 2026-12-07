@@ -21,15 +21,15 @@ EUC = (226, 84, 70)      # Europe colour
 AFC = GOLD               # Africa colour
 
 LINES = [  # start, end (video time), Darija
-    (0.08, 7.08, "إفريقيا وأوروبا، بيناتهم غير ١٤ الكيلومتر فمضيق جبل طارق، ولكن الفرق بيناتهم كبير بزاف"),
-    (7.28, 15.56, "فالخريطة اللي قريناها فالمدرسة، أوروبا كتبان كبيرة. ولكن هادي خدعة! فالحقيقة، إفريقيا قد أوروبا تقريباً تلات مرات"),
-    (15.76, 25.52, "إفريقيا فيها قريب مليار ونص ديال الناس، ونص السكان عمرهم تحت ١٩ عام. أوروبا فيها حوالي ٧٥٠ مليون، والمعدل ديال العمر فوق ٤٠"),
-    (25.6, 34.64, "إفريقيا فيها أكبر صحرا سخونة فالعالم، ومن أطول الأنهار، النيل. أوروبا صغيرة، ولكن عامرة بالسواحل، الجزر والجبال"),
-    (34.76, 42.16, "خط الاستواء كيقطع إفريقيا فالوسط، وأغلبها سخون. أوروبا كاملة تقريباً فالشمال، فين الجو معتدل وبارد"),
-    (42.38, 49.84, "ولكن هاد الجوج عمرهم ما كانو بعاد. من جبل طارق، تلاقاو التجار، العلماء والثقافات لآلاف السنين"),
+    (0.08, 7.64, "إفريقيا وأوروبا، بيناتهم غير ١٤ الكيلومتر فمضيق جبل طارق، ولكن الفرق بيناتهم كبير بزاف"),
+    (7.99, 16.24, "فالخريطة اللي قريناها فالمدرسة، أوروبا كتبان كبيرة. ولكن هادي خدعة! فالحقيقة، إفريقيا قد أوروبا تقريباً تلات مرات"),
+    (16.47, 26.26, "إفريقيا فيها قريب مليار ونص ديال الناس، ونص السكان عمرهم تحت ١٩ عام. أوروبا فيها حوالي ٧٥٠ مليون، والمعدل ديال العمر فوق ٤٠"),
+    (26.32, 35.0, "إفريقيا فيها أكبر صحرا سخونة فالعالم، ومن أطول الأنهار، النيل. أوروبا صغيرة، ولكن عامرة بالسواحل، الجزر والجبال"),
+    (35.19, 42.25, "خط الاستواء كيقطع إفريقيا فالوسط، وأغلبها سخون. أوروبا كاملة تقريباً فالشمال، فين الجو معتدل وبارد"),
+    (42.32, 49.84, "ولكن هاد الجوج عمرهم ما كانو بعاد. من جبل طارق، تلاقاو التجار، العلماء والثقافات لآلاف السنين"),
 ]
 LINES = [(a + VO_OFF, b + VO_OFF, s) for a, b, s in LINES]
-CUTS = [7.6, 16.0, 26.0, 35.0, 42.6]
+CUTS = [7.9, 16.6, 26.4, 35.3, 42.6]
 
 # approximate continental regions (lon, lat); Europe bounded by Urals / Caucasus / Bosphorus
 AFRICA_REG = [(-30, -40), (58, -40), (58, 12), (43.5, 12.6), (32.6, 29.9), (32.3, 31.5), (25, 33.8), (11.6, 37.6),
@@ -119,9 +119,9 @@ def vec_scene(t, m, cx, cy, scale, hi_eu=1.0, hi_af=1.0):
 
 
 # --------------------------------------------------------------- map cams
-MAPKEYS = [(0.0, 8.0, 42.0, 14.0), (3.4, -5.4, 36.0, 160.0), (7.6, -5.45, 35.96, 520.0),
-           (26.0, 18.0, 16.0, 12.5), (30.4, 25.0, 20.0, 14.0), (34.9, 12.0, 47.0, 22.0),
-           (35.0, 18.0, 18.0, 11.0), (42.6, 18.0, 22.0, 12.0),
+MAPKEYS = [(0.0, 8.0, 42.0, 14.0), (3.4, -5.4, 36.0, 160.0), (7.9, -5.45, 35.96, 520.0),
+           (26.4, 18.0, 16.0, 12.5), (30.4, 25.0, 20.0, 14.0), (35.2, 12.0, 47.0, 22.0),
+           (35.3, 18.0, 18.0, 11.0), (42.6, 18.0, 22.0, 12.0),
            (42.61, 8.0, 40.0, 16.0), (48.0, -5.45, 36.0, 260.0), (54.0, -5.45, 36.0, 330.0)]
 
 
@@ -148,13 +148,29 @@ def bold_panel(ov, lines, y0, a, sub=None):
     ov.d.rounded_rectangle([60 * R.SS, y0 * R.SS, (W - 60) * R.SS, (y0 + h) * R.SS], radius=28 * R.SS,
                            fill=(4, 10, 22, int(215 * a)), outline=GOLD + (int(200 * a),), width=int(2 * R.SS))
     for i, (txt, col) in enumerate(lines):
-        ov.text(W / 2, y0 + 75 + i * 100, txt, ("bold", 76), col, a, anchor="mm")
+        ov.text(W / 2, y0 + 70 + i * 100, txt, ("ar", 80), col, a, anchor="mm", rtl=True)
     if sub:
         ov.text(W / 2, y0 + 75 + len(lines) * 100 - 10, sub, ("serif", 54), INK, a, anchor="mm")
 
 
-def label(ov, x, y, txt, col, a, size=40, sp=6):
-    ov.text(x, y, txt, ("bold", size), col, a, anchor="mm")
+def label(ov, x, y, txt, col, a, size=40, sp=6, anchor="mm"):
+    if a <= 0:
+        return
+    ov.d.text((x * R.SS, y * R.SS), txt, font=font("ar", int(size * 1.15) * R.SS), fill=col + (int(255 * a),), anchor=anchor,
+              direction="rtl", language="ar", stroke_width=int(4 * R.SS), stroke_fill=(4, 10, 22, int(220 * a)))
+
+
+AD = str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫")
+
+
+def ar_chip(ov, x, y, txt, a, col=GOLD):
+    if a <= 0:
+        return
+    f = font("ar5", 30 * R.SS)
+    tw = f.getlength(txt, direction="rtl") / R.SS
+    ov.d.rounded_rectangle([(x - tw / 2 - 22) * R.SS, (y - 26) * R.SS, (x + tw / 2 + 22) * R.SS, (y + 26) * R.SS], radius=26 * R.SS,
+                           fill=(6, 14, 28, int(180 * a)), outline=col + (int(200 * a),), width=int(1.5 * R.SS))
+    ov.text(x, y, txt, ("ar5", 30), col, a, anchor="mm", rtl=True, shadow=False)
 
 
 def counter(ov, x, y, val, t0, t, fmt, col, size=120):
@@ -162,8 +178,8 @@ def counter(ov, x, y, val, t0, t, fmt, col, size=120):
     if a <= 0:
         return
     v = val * ease(clamp((t - t0) / 0.9))
-    ov.d.text((x * R.SS, y * R.SS), fmt(v), font=font("bold", size * R.SS), fill=col + (int(255 * a),), anchor="mm",
-              stroke_width=int(6 * R.SS), stroke_fill=(4, 10, 22, 230))
+    ov.d.text((x * R.SS, y * R.SS), fmt(v).translate(AD), font=font("ar", size * R.SS), fill=col + (int(255 * a),), anchor="mm",
+              direction="rtl", language="ar", stroke_width=int(6 * R.SS), stroke_fill=(4, 10, 22, 230))
 
 
 def captions(ov, t):
@@ -200,16 +216,16 @@ def map_with(t):
 def frame(i):
     t = i / FPS
     ov = Overlay()
-    if t < 7.6 or t >= 42.6:
+    if t < 7.9 or t >= 42.6:
         # ------- Gibraltar (hook / ending)
         base, cam = map_with(t)
-        a1 = win(t, 1.6, 7.6, 0.4, 0.3) if t < 8 else win(t, 44.0, 60, 0.6, 0)
-        for nm, (lo, la), col in [("EUROPE", (-4.6, 37.2), EUC), ("AFRICA", (-5.6, 34.8), AFC)]:
+        a1 = win(t, 1.6, 7.9, 0.4, 0.3) if t < 8 else win(t, 44.0, 60, 0.6, 0)
+        for nm, (lo, la), col in [("أوروبا", (-4.6, 37.2), EUC), ("إفريقيا", (-5.6, 34.8), AFC)]:
             x, y = cam.px(lo, la)
             label(ov, x, y, nm, col, a1, 56)
         p1 = cam.px(-5.60, 36.01)
         p2 = cam.px(-5.47, 35.905)
-        am = win(t, 2.6, 7.6, 0.3, 0.3) if t < 8 else 0
+        am = win(t, 2.6, 7.9, 0.3, 0.3) if t < 8 else 0
         if am > 0:
             pr = ease(clamp((t - 2.6) / 0.7))
             q2 = (p1[0] + (p2[0] - p1[0]) * pr, p1[1] + (p2[1] - p1[1]) * pr)
@@ -217,7 +233,7 @@ def frame(i):
             ov.dot(p1[0], p1[1], 7, GOLD, am)
             ov.dot(q2[0], q2[1], 7, GOLD, am)
             mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
-            ov.text(mx + 70, my - 10, "14 KM", ("bold", 64), GOLD, am * ease(clamp((t - 3.1) / 0.3)), anchor="lm")
+            label(ov, mx + 70, my - 10, "١٤ كلم", GOLD, am * ease(clamp((t - 3.1) / 0.3)), 64, anchor="lm")
         if t >= 42.6:
             ae = win(t, 45.0, 60, 0.6, 0)
             for k, (src, dst) in enumerate([((-5.9, 34.0), (-4.8, 37.6)), ((-4.6, 37.8), (-5.4, 34.2)),
@@ -227,72 +243,72 @@ def frame(i):
                         width=4, alpha=ae)
         hook = win(t, 0.0, 3.0, 0.05, 0.4)
         pop = ease(t / 0.2)
-        bold_panel(ov, [("AFRICA", AFC), ("vs EUROPE", EUC)], 230, hook)
+        bold_panel(ov, [("إفريقيا", AFC), ("ضد أوروبا", EUC)], 230, hook)
         base = R.grade(ov.compose(base), t, 0, i)
-    elif t < 16.0:
+    elif t < 16.6:
         # ------- the Mercator illusion
-        m = ease3(clamp((t - 11.6) / 2.6))
+        m = ease3(clamp((t - 12.3) / 2.4))
         sc = 1080 / 2.2
         img, P = vec_scene(t, m, 0.42 + 0.0 * m, 0.62 - 0.45 * m, sc * (1 - 0.12 * m))
-        a = win(t, 7.6, 16.0, 0.2, 0.2)
-        tag = "MERCATOR MAP (SCHOOL)" if m < 0.5 else "TRUE SIZE (EQUAL-AREA)"
-        R.chip(ov, W / 2, 330, tag, a, GOLD if m >= 0.5 else (200, 200, 210))
-        if t < 11.4:
-            ov.text(W / 2, 220, "Which is bigger?", ("serif", 70), INK, a, anchor="mm")
+        a = win(t, 7.9, 16.6, 0.2, 0.2)
+        tag = "خريطة ميركاتور ديال المدرسة" if m < 0.5 else "الحجم الحقيقي"
+        ar_chip(ov, W / 2, 340, tag, a, GOLD if m >= 0.5 else (200, 200, 210))
+        if t < 12.2:
+            ov.text(W / 2, 220, "شكون فيهم كبر؟", ("ar", 70), INK, a, anchor="mm", rtl=True)
         else:
-            ov.text(W / 2, 220, "ولكن هادي خدعة!", ("ar", 70), GOLD, win(t, 11.4, 13.5, 0.1, 0.3), anchor="mm", rtl=True)
+            ov.text(W / 2, 220, "ولكن هادي خدعة!", ("ar", 70), GOLD, win(t, 12.2, 14.2, 0.1, 0.3), anchor="mm", rtl=True)
         x, y = P(20, 2)
-        label(ov, x, y, "AFRICA", (30, 20, 10), a, 50)
+        label(ov, x, y, "إفريقيا", (255, 246, 230), a, 52)
         x, y = P(15, 51)
-        label(ov, x, y, "EUROPE", (255, 240, 230), a, 46)
-        if t > 14.2:
-            ab = win(t, 14.2, 16.0, 0.1, 0.2)
-            sc2 = 1 + 0.4 * (1 - ease((t - 14.2) / 0.25))
-            ov.d.text((W / 2 * R.SS, 1180 * R.SS), "×3", font=font("bold", int(200 * sc2) * R.SS), fill=GOLD + (int(255 * ab),),
+        label(ov, x, y, "أوروبا", (255, 240, 230), a, 48)
+        if t > 15.6:
+            ab = win(t, 15.6, 16.6, 0.1, 0.2)
+            sc2 = 1 + 0.4 * (1 - ease((t - 15.6) / 0.25))
+            ov.d.text((W / 2 * R.SS, 1180 * R.SS), "٣ مرات", direction="rtl", language="ar", font=font("ar", int(200 * sc2) * R.SS), fill=GOLD + (int(255 * ab),),
                       anchor="mm", stroke_width=int(8 * R.SS), stroke_fill=(4, 10, 22, 230))
-            ov.text(W / 2, 1310, "30.4M km²  vs  10.2M km²", ("bold", 38), INK, ab, anchor="mm")
+            label(ov, W / 2, 1320, "٣٠ مليون كلم مربع مقابل ١٠ مليون", INK, ab, 38)
         base = R.grade(ov.compose(img), t, 0, i)
-    elif t < 26.0:
+    elif t < 26.4:
         # ------- people
         img = Image.new("RGB", (W, H), (6, 16, 34))
-        a = win(t, 16.0, 26.0, 0.2, 0.2)
-        ov.text(W / 2, 200, "PEOPLE", ("bold", 44), GOLD, a, anchor="mm")
+        a = win(t, 16.6, 26.4, 0.2, 0.2)
+        label(ov, W / 2, 200, "السكان", GOLD, a, 50)
         # dot grids: one dot = 10 million people
-        for (n, col, x0, t0, title) in [(150, AFC, 90, 16.1, "AFRICA"), (75, EUC, 600, 21.2, "EUROPE")]:
+        for (n, col, x0, t0, title) in [(150, AFC, 90, 16.9, "إفريقيا"), (75, EUC, 600, 22.2, "أوروبا")]:
             label(ov, x0 + 195, 300, title, col, win(t, t0 - 0.3, 99, 0.2, 0), 50)
             shown = int(n * ease(clamp((t - t0) / 1.6)))
             for k in range(shown):
                 cx_ = x0 + 30 + (k % 10) * 37
                 cy_ = 380 + (k // 10) * 37
                 ov.dot(cx_, cy_, 14, col, a)
-        counter(ov, 285, 1000, 1.5, 16.6, t, lambda v: f"{v:.1f}B", AFC, 110)
-        counter(ov, 795, 1000, 750, 21.8, t, lambda v: f"{v:.0f}M", EUC, 110)
-        counter(ov, 285, 1210, 19, 18.8, t, lambda v: f"{v:.0f}", AFC, 150)
-        counter(ov, 795, 1210, 42, 23.6, t, lambda v: f"{v:.0f}+", EUC, 150)
-        ov.text(285, 1305, "MEDIAN AGE", ("bold", 26), INK, a * win(t, 18.8, 99, 0.2, 0), anchor="mm")
-        ov.text(795, 1305, "MEDIAN AGE", ("bold", 26), INK, a * win(t, 23.6, 99, 0.2, 0), anchor="mm")
-        ov.text(W / 2, 1380, "1 dot = 10 million people · UN estimates, rounded", ("serif", 30), (190, 190, 200), a, anchor="mm")
+        counter(ov, 285, 1000, 1.5, 17.6, t, lambda v: f"{v:.1f} مليار", AFC, 96)
+        counter(ov, 795, 1000, 750, 23.2, t, lambda v: f"{v:.0f} مليون", EUC, 96)
+        counter(ov, 285, 1210, 19, 20.3, t, lambda v: f"{v:.0f}", AFC, 150)
+        counter(ov, 795, 1210, 42, 24.8, t, lambda v: f"{v:.0f}", EUC, 150)
+        label(ov, 285, 1320, "وسيط العمر", INK, a * win(t, 20.3, 99, 0.2, 0), 30)
+        label(ov, 795, 1320, "وسيط العمر، تقريباً", INK, a * win(t, 24.8, 99, 0.2, 0), 30)
+        label(ov, W / 2, 1400, "كل نقطة كتساوي ١٠ مليون نسمة، تقديرات الأمم المتحدة", (190, 190, 200), a, 28)
         base = R.grade(ov.compose(img), t, 0, i)
     else:
         # ------- geography + climate (textured map)
         base, cam = map_with(t)
-        if t < 35.0:
-            a = win(t, 26.0, 35.0, 0.2, 0.2)
+        if t < 35.3:
+            a = win(t, 26.4, 35.3, 0.2, 0.2)
             sx, sy = cam.px(8, 23)
-            label(ov, sx, sy, "SAHARA", (255, 236, 200), a * win(t, 27.2, 99, 0.2, 0), 64)
-            ov.text(sx, sy + 56, "9.2M km² · largest hot desert", ("bold", 26), INK, a * win(t, 27.4, 99, 0.2, 0), anchor="mm")
-            R.route(ov, cam, NILE, ease(clamp((t - 28.8) / 1.8)), col=(90, 170, 230), width=6, alpha=a, head=True)
+            label(ov, sx, sy, "الصحرا الكبرى", (255, 236, 200), a * win(t, 27.8, 99, 0.2, 0), 64)
+            label(ov, sx, sy + 70, "٩ مليون كلم مربع", INK, a * win(t, 28.0, 99, 0.2, 0), 30)
+            R.route(ov, cam, NILE, ease(clamp((t - 29.4) / 1.6)), col=(90, 170, 230), width=6, alpha=a, head=True)
             nx, ny = cam.px(33.5, 22)
-            ov.text(nx + 30, ny, "NILE ~6,650 km", ("bold", 32), (150, 200, 240), a * win(t, 29.8, 99, 0.2, 0), anchor="lm")
-            if t > 30.6:
-                ae = win(t, 30.6, 35.0, 0.3, 0.2)
-                for nm, (lo, la) in [("ALPS", (10, 46.3)), ("FJORDS", (8, 62)), ("ISLANDS", (-4, 55)), ("PYRENEES", (0.5, 42.6))]:
+            label(ov, nx + 30, ny, "النيل، حوالي ٦٦٥٠ كلم", (150, 200, 240), a * win(t, 30.6, 99, 0.2, 0), 32, anchor="lm")
+            if t > 31.4:
+                ae = win(t, 31.4, 35.3, 0.3, 0.2)
+                for nm, (lo, la) in [("جبال الألب", (10, 46.3)), ("الفيوردات", (8, 62)), ("الجزر", (-4, 55)), ("البرانس", (0.5, 42.6))]:
                     x, y = cam.px(lo, la)
                     ov.dot(x, y, 6, EUC, ae)
-                    ov.text(x + 14, y, nm, ("bold", 28), INK, ae, anchor="lm")
+                    label(ov, x + 14, y, nm, INK, ae, 30, anchor="lm")
         else:
-            a = win(t, 35.0, 42.6, 0.2, 0.2)
-            pe = ease(clamp((t - 35.2) / 1.0))
+            a = win(t, 35.3, 42.6, 0.2, 0.2)
+            pe = ease(clamp((t - 35.5) / 1.0))
             _, yt = cam.px(0, 23.44)
             _, yb = cam.px(0, -23.44)
             ov.d.rectangle([0, yt * R.SS, W * R.SS, yb * R.SS], fill=(230, 120, 60, int(22 * a * pe)))
@@ -300,13 +316,13 @@ def frame(i):
             _, y36 = cam.px(0, 36)
             _, y71 = cam.px(0, 71)
             ov.d.rectangle([0, max(0, y71) * R.SS, W * R.SS, y36 * R.SS], fill=(90, 150, 230, int(28 * a * ae)))
-            for lat, nm, col, w_ in [(0, "EQUATOR 0°", GOLD, 4), (23.44, "TROPIC 23.4°N", (230, 150, 90), 2),
-                                     (-23.44, "TROPIC 23.4°S", (230, 150, 90), 2)]:
+            for lat, nm, col, w_ in [(0, "خط الاستواء", GOLD, 4), (23.44, "مدار السرطان", (230, 150, 90), 2),
+                                     (-23.44, "مدار الجدي", (230, 150, 90), 2)]:
                 x0, y = cam.px(-25, lat)
                 x1, _ = cam.px(60, lat)
                 ov.line([(x0, y), (x0 + (x1 - x0) * pe, y)], col, w_, a)
-                ov.text(70, y - 24, nm, ("bold", 26), col, a * pe, anchor="lm")
-            ov.text(W - 70, y36 + 30, "EUROPE: ~36°N → 71°N", ("bold", 28), (170, 210, 250), a * ae, anchor="rm")
+                label(ov, W - 70, y - 30, nm, col, a * pe, 32, anchor="rm")
+            label(ov, W - 70, y36 + 34, "أوروبا كاملة تقريباً فوق خط ٣٦ شمال", (170, 210, 250), a * ae, 32, anchor="rm")
         base = R.grade(ov.compose(base), t, 0, i)
 
     # ---------------- common: captions, punches, end card
@@ -315,12 +331,11 @@ def frame(i):
     if af > 0:
         ov.d.rectangle([0, 0, W * R.SS, H * R.SS], fill=(4, 10, 22, int(120 * af)))
         rise = (1 - ease((t - 49.6) / 1.2)) * 20
-        ov.text(W / 2, 700 + rise, "AFRICA", ("bold", 110), AFC, af, anchor="mm")
-        ov.text(W / 2, 800 + rise, "&", ("serif", 80), INK, af, anchor="mm")
-        ov.text(W / 2, 900 + rise, "EUROPE", ("bold", 110), EUC, af, anchor="mm")
-        ov.line([(W / 2 - 120 * af, 990 + rise), (W / 2 + 120 * af, 990 + rise)], GOLD, 2, af)
-        ov.text(W / 2, 1050 + rise, "14 km apart · one shared history", ("serif", 50), INK, af, anchor="mm")
-        ov.text(W / 2, 1130 + rise, "١٤ كيلومتر، وتاريخ واحد", ("ar", 48), GOLD, af, anchor="mm", rtl=True)
+        ov.text(W / 2, 700 + rise, "إفريقيا", ("ar", 120), AFC, af, anchor="mm", rtl=True)
+        ov.text(W / 2, 810 + rise, "و", ("ar", 80), INK, af, anchor="mm", rtl=True)
+        ov.text(W / 2, 920 + rise, "أوروبا", ("ar", 120), EUC, af, anchor="mm", rtl=True)
+        ov.line([(W / 2 - 120 * af, 1020 + rise), (W / 2 + 120 * af, 1020 + rise)], GOLD, 2, af)
+        ov.text(W / 2, 1090 + rise, "١٤ كيلومتر، وتاريخ واحد", ("ar", 56), GOLD, af, anchor="mm", rtl=True)
     else:
         captions(ov, t)
     out = ov.compose(base)
@@ -385,7 +400,7 @@ def synth(path):
     for tc in CUTS:
         place(whoosh(1.2), tc - 0.6, 0.5)
         place(boom(), tc, 0.6)
-    for t0 in (0.05, 3.1, 11.6, 14.4, 16.6, 21.8, 27.2, 29.8, 35.2, 49.6):
+    for t0 in (0.05, 3.1, 12.4, 15.7, 17.6, 23.2, 27.8, 30.6, 35.5, 49.6):
         place(chime(1318.5), t0, 0.15)
     place(boom(), 49.6, 0.9)
     st = np.stack([mix, np.roll(mix, 400)], 1)

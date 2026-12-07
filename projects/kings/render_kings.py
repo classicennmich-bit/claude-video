@@ -18,7 +18,38 @@ import render_cmp as C  # noqa: E402
 from render import W, H, FPS, GOLD, INK, Overlay, win, ease, clamp  # noqa: E402
 
 SS = R.SS
-ar, pop = C.ar, C.pop
+pop = C.pop
+
+
+def is_num(w):
+    return any(ch.isdigit() for ch in w)
+
+
+def wfont(w, size):
+    """Latin digits are missing from the Arabic font: numbers use the bold Latin font."""
+    return R.font("bold", int(size * 0.9)) if is_num(w) else R.font("ar", int(size))
+
+
+def mixed(d, x, y, txt, col, a, size, anchor="mm", stroke=4, colors=None):
+    """Draw RTL text word by word (x,y in SS pixels), centred on x unless anchor is 'rm'."""
+    words = txt.split()
+    fs = [wfont(w, size) for w in words]
+    ws = [f.getlength(w, direction=None if is_num(w) else "rtl") for f, w in zip(fs, words)]
+    gap = size * 0.3
+    tot = sum(ws) + gap * (len(words) - 1)
+    xr = x + tot / 2 if anchor == "mm" else x
+    for k, (w, f, wd) in enumerate(zip(words, fs, ws)):
+        c = colors[k] if colors else col
+        kw = {} if is_num(w) else dict(direction="rtl", language="ar")
+        d.text((xr - wd, y), w, font=f, fill=c + (int(255 * a),), anchor="lm",
+               stroke_width=int(stroke), stroke_fill=(4, 10, 22, int(230 * a)), **kw)
+        xr -= wd + gap
+
+
+def ar(ov, x, y, txt, col, a, size, anchor="mm", stroke=4):
+    if a <= 0:
+        return
+    mixed(ov.d, x * SS, y * SS, txt, col, a, size * SS, anchor, stroke * SS)
 M5C = (200, 60, 55)      # Mohammed V accent (fez red)
 H2C = (90, 170, 120)     # Hassan II accent (golf green)
 PANELS = {"R": (560, 1020), "L": (60, 520)}   # R = Mohammed V, L = Hassan II
@@ -29,9 +60,9 @@ BEATS = [
     (0.2, 2.2, "R", "هاد الراجل بالطربوش والنظاضر الكحلين"),
     (2.2, 4.0, "L", "وهاد الراجل بعصا الغولف"),
     (4.0, 6.6, "O", "الأب وولدو، ولكن ماشي بحال بحال"),
-    (6.8, 10.4, "R", "محمد الخامس تزاد ففاس عام ١٩٠٩"),
-    (10.4, 15.0, "R", "ولّا سلطان وعندو غير ١٨ عام، والمغرب تحت الحماية"),
-    (15.2, 19.0, "L", "الحسن الثاني تزاد فالرباط عام ١٩٢٩"),
+    (6.8, 10.4, "R", "محمد الخامس تزاد ففاس عام 1909"),
+    (10.4, 15.0, "R", "ولّا سلطان وعندو غير 18 عام، والمغرب تحت الحماية"),
+    (15.2, 19.0, "L", "الحسن الثاني تزاد فالرباط عام 1929"),
     (19.0, 23.4, "L", "قرا الحقوق ففرنسا، وكبر وهو كيشوف باه كيصارع"),
     (23.6, 26.6, "R", "الأول ورث بلاد محتلة"),
     (26.6, 30.4, "L", "والثاني ورث بلاد مستقلة، ولكن كلها مشاكل"),
@@ -190,9 +221,9 @@ def frame(i):
         ar(ov, (x0 + x1) / 2, 630, big, col, a, 70 * s)
         ar(ov, (x0 + x1) / 2, 695, small, INK, a, 32)
 
-    badge("R", "١٩٠٩", "تزاد ففاس", 7.9, 10.4)
-    badge("R", "١٨ عام", "ولّا سلطان", 11.4, 15.0)
-    badge("L", "١٩٢٩", "تزاد فالرباط", 17.3, 19.0)
+    badge("R", "1909", "تزاد ففاس", 7.9, 10.4)
+    badge("R", "18 عام", "ولّا سلطان", 11.4, 15.0)
+    badge("L", "1929", "تزاد فالرباط", 17.3, 19.0)
     badge("L", "الحقوق", "قرا ففرنسا", 19.4, 23.4)
     a, s = pop(t, 24.6, 26.8)
     if a > 0:
@@ -224,16 +255,9 @@ def frame(i):
         L = np.cumsum([0] + [len(w) + 2 for w in words])
         wt = b[0] + L / L[-1] * (b[1] - b[0])
         cur = int(np.clip(np.searchsorted(wt, t, side="right") - 1, 0, len(words) - 1))
-        fnt = R.font("ar", 44 * SS)
-        widths = [fnt.getlength(w, direction="rtl") for w in words]
-        gap = 14 * SS
-        tot = sum(widths) + gap * (len(words) - 1)
-        x = (W * SS + tot) / 2
         ca = win(t, b[0] - 0.05, b[1] + 0.3, 0.06, 0.15)
-        for k, (w, wd) in enumerate(zip(words, widths)):
-            ov.d.text((x - wd, 815 * SS), w, font=fnt, fill=(GOLD if k == cur else (255, 255, 255)) + (int(255 * ca),),
-                      anchor="lm", direction="rtl", language="ar", stroke_width=int(3 * SS), stroke_fill=(4, 10, 22, 220))
-            x -= wd + gap
+        mixed(ov.d, W / 2 * SS, 815 * SS, b[3], (255, 255, 255), ca, 44 * SS, stroke=3 * SS,
+              colors=[GOLD if k == cur else (255, 255, 255) for k in range(len(words))])
 
     out = ov.compose(img).convert("RGBA")
     pose = side

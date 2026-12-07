@@ -29,7 +29,10 @@ LINES = [  # start, end (video time), Darija
     (42.32, 49.84, "ولكن هاد الجوج عمرهم ما كانو بعاد. من جبل طارق، تلاقاو التجار، العلماء والثقافات لآلاف السنين"),
 ]
 LINES = [(a + VO_OFF, b + VO_OFF, s) for a, b, s in LINES]
-CUTS = [7.9, 16.6, 26.4, 35.3, 42.6]
+CUTS = [8.29, 16.6, 26.5, 35.4, 42.6]
+# small punch-ins on the key words (word start + voice offset); strong=True adds a flash
+PUNCH = [(0.38, 0), (0.9, 0), (2.62, 0), (6.78, 0), (10.06, 0), (12.38, 1), (15.74, 1), (17.9, 0), (21.02, 0),
+         (23.1, 0), (25.98, 0), (27.9, 0), (30.7, 0), (35.58, 0), (38.3, 0), (41.18, 0), (46.78, 0), (47.42, 0), (48.14, 0)]
 
 # approximate continental regions (lon, lat); Europe bounded by Urals / Caucasus / Bosphorus
 AFRICA_REG = [(-30, -40), (58, -40), (58, 12), (43.5, 12.6), (32.6, 29.9), (32.3, 31.5), (25, 33.8), (11.6, 37.6),
@@ -77,7 +80,7 @@ def proj_xy(lon, lat, m):
     return xm + (xp - xm) * m, ym + (yp - ym) * m
 
 
-def vec_scene(t, m, cx, cy, scale, hi_eu=1.0, hi_af=1.0):
+def vec_scene(t, m, cx, cy, scale, hi_eu=1.0, hi_af=1.0, eu_pulse=0.0, af_pulse=0.0):
     """flat infographic world in a morphing projection; returns RGB image."""
     S = 2
     def tf(lon, lat):
@@ -106,8 +109,9 @@ def vec_scene(t, m, cx, cy, scale, hi_eu=1.0, hi_af=1.0):
     bg[:] = np.array([6, 16, 34]) * (1 - yy) + np.array([10, 28, 56]) * yy
     img = Image.fromarray(bg.astype(np.uint8))
     img.paste(Image.new("RGB", img.size, (52, 64, 82)), (0, 0), land)
-    img.paste(Image.new("RGB", img.size, EUC), (0, 0), eu.point(lambda v: int(v * hi_eu)))
-    img.paste(Image.new("RGB", img.size, AFC), (0, 0), af.point(lambda v: int(v * hi_af)))
+    lift = lambda c, p: tuple(int(v + (255 - v) * 0.45 * p) for v in c)
+    img.paste(Image.new("RGB", img.size, lift(EUC, eu_pulse)), (0, 0), eu.point(lambda v: int(v * hi_eu)))
+    img.paste(Image.new("RGB", img.size, lift(AFC, af_pulse)), (0, 0), af.point(lambda v: int(v * hi_af)))
     # graticule
     g = ImageDraw.Draw(img)
     for lat in range(-60, 81, 20):
@@ -119,10 +123,18 @@ def vec_scene(t, m, cx, cy, scale, hi_eu=1.0, hi_af=1.0):
 
 
 # --------------------------------------------------------------- map cams
-MAPKEYS = [(0.0, 8.0, 42.0, 14.0), (3.4, -5.4, 36.0, 160.0), (7.9, -5.45, 35.96, 520.0),
-           (26.4, 18.0, 16.0, 12.5), (30.4, 25.0, 20.0, 14.0), (35.2, 12.0, 47.0, 22.0),
-           (35.3, 18.0, 18.0, 11.0), (42.6, 18.0, 22.0, 12.0),
-           (42.61, 8.0, 40.0, 16.0), (48.0, -5.45, 36.0, 260.0), (54.0, -5.45, 36.0, 330.0)]
+MAPKEYS = [  # every move lands on the word that motivates it (word time + 0.3 s voice offset)
+    (0.0, 6.0, 38.0, 13.0), (3.55, 0.0, 37.0, 15.0),            # both continents, slow drift
+    (4.7, -5.45, 35.96, 430.0), (5.45, -5.45, 35.96, 470.0),   # "فمضيق جبل طارق" -> pull in
+    (7.0, 6.0, 30.0, 13.5), (8.29, 7.0, 29.0, 13.0),           # "الفرق كبير" -> pull out
+    (26.5, 15.0, 15.0, 12.0), (27.8, 14.0, 17.0, 12.5),
+    (28.9, 4.0, 23.0, 19.0), (29.9, 6.0, 22.0, 19.5),          # "صحرا" -> push into the Sahara
+    (30.9, 27.0, 20.0, 17.0), (31.35, 27.0, 21.0, 17.0),       # "الأنهار ... النيل" -> along the Nile
+    (32.4, 10.0, 50.0, 21.0), (35.39, 9.0, 52.0, 23.0),        # "أوروبا" -> up to Europe
+    (35.4, 18.0, 8.0, 11.0), (38.7, 18.0, 6.0, 11.5),          # equator
+    (39.9, 14.0, 49.0, 16.0), (42.59, 14.0, 51.0, 17.0),       # "أوروبا ... فالشمال" -> north
+    (42.6, 0.0, 37.0, 14.0), (44.6, -1.0, 37.0, 15.5),
+    (45.7, -5.45, 36.0, 290.0), (50.1, -5.45, 36.0, 330.0), (54.0, -5.45, 36.0, 345.0)]
 
 
 def map_cam(t):
@@ -161,6 +173,19 @@ def label(ov, x, y, txt, col, a, size=40, sp=6, anchor="mm"):
 
 
 AD = str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫")
+
+
+def popl(ov, x, y, txt, col, t, t0, t1, size, anchor="mm"):
+    """label that pops in exactly on its word (slight overshoot) and fades out at t1"""
+    a = win(t, t0, t1, 0.08, 0.3)
+    if a <= 0:
+        return
+    sc = 1 + 0.35 * (1 - ease((t - t0) / 0.18))
+    label(ov, x, y, txt, col, a, size * sc / 1.15, anchor=anchor)
+
+
+SAHARA = [(-16.5, 21.0), (-13, 27.5), (-6, 30.5), (2, 32.5), (10, 32.0), (20, 30.5), (31, 30.5), (34, 27),
+          (37, 20), (33, 16.5), (20, 15.5), (10, 15.8), (0, 15.5), (-10, 16.0), (-16.5, 17.5)]
 
 
 def ar_chip(ov, x, y, txt, a, col=GOLD):
@@ -216,113 +241,125 @@ def map_with(t):
 def frame(i):
     t = i / FPS
     ov = Overlay()
-    if t < 7.9 or t >= 42.6:
+    if t < 8.29 or t >= 42.6:
         # ------- Gibraltar (hook / ending)
         base, cam = map_with(t)
-        a1 = win(t, 1.6, 7.9, 0.4, 0.3) if t < 8 else win(t, 44.0, 60, 0.6, 0)
-        for nm, (lo, la), col in [("أوروبا", (-4.6, 37.2), EUC), ("إفريقيا", (-5.6, 34.8), AFC)]:
-            x, y = cam.px(lo, la)
-            label(ov, x, y, nm, col, a1, 56)
-        p1 = cam.px(-5.60, 36.01)
-        p2 = cam.px(-5.47, 35.905)
-        am = win(t, 2.6, 7.9, 0.3, 0.3) if t < 8 else 0
-        if am > 0:
-            pr = ease(clamp((t - 2.6) / 0.7))
-            q2 = (p1[0] + (p2[0] - p1[0]) * pr, p1[1] + (p2[1] - p1[1]) * pr)
-            ov.line([p1, q2], INK, 4, am)
-            ov.dot(p1[0], p1[1], 7, GOLD, am)
-            ov.dot(q2[0], q2[1], 7, GOLD, am)
-            mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
-            label(ov, mx + 70, my - 10, "١٤ كلم", GOLD, am * ease(clamp((t - 3.1) / 0.3)), 64, anchor="lm")
-        if t >= 42.6:
-            ae = win(t, 45.0, 60, 0.6, 0)
-            for k, (src, dst) in enumerate([((-5.9, 34.0), (-4.8, 37.6)), ((-4.6, 37.8), (-5.4, 34.2)),
-                                            ((-6.6, 35.2), (-3.9, 36.9)), ((-3.6, 36.6), (-6.2, 35.0))]):
+        if t < 8.29:
+            for nm, (lo, la), col, t0 in [("إفريقيا", (18, 8), AFC, 0.38), ("أوروبا", (15, 52), EUC, 0.9)]:
+                x, y = cam.px(lo, la)
+                popl(ov, x, y, nm, col, t, t0, 3.7, 80)
+                popl(ov, x, y, nm, col, t, 6.2, 8.4, 80)
+            popl(ov, W / 2, 1120, "١٤ كلم", GOLD, t, 2.62, 3.8, 190)
+            p1, p2 = cam.px(-5.60, 36.01), cam.px(-5.47, 35.905)
+            am = win(t, 4.5, 5.9, 0.1, 0.3)
+            if am > 0:
+                pr = ease(clamp((t - 4.5) / 0.5))
+                q2 = (p1[0] + (p2[0] - p1[0]) * pr, p1[1] + (p2[1] - p1[1]) * pr)
+                ov.line([p1, q2], INK, 5, am)
+                ov.dot(p1[0], p1[1], 8, GOLD, am)
+                ov.dot(q2[0], q2[1], 8, GOLD, am)
+                mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
+                label(ov, mx + 80, my - 10, "١٤ كلم", GOLD, am * ease(clamp((t - 4.8) / 0.2)), 70, anchor="lm")
+                label(ov, mx - 40, my - 160, "أوروبا", EUC, am, 54)
+                label(ov, mx - 60, my + 170, "إفريقيا", AFC, am, 54)
+            bold_panel(ov, [("إفريقيا", AFC), ("ضد أوروبا", EUC)], 230, win(t, 0.0, 2.5, 0.05, 0.3))
+        else:
+            for k, (src, dst, nm, t0) in enumerate([((-5.9, 34.0), (-4.8, 37.6), "التجار", 46.78),
+                                                    ((-4.6, 37.8), (-5.4, 34.2), "العلماء", 47.42),
+                                                    ((-6.6, 35.2), (-3.9, 36.9), "الثقافات", 48.14)]):
                 mid = ((src[0] + dst[0]) / 2 + (0.6 if k % 2 else -0.6), (src[1] + dst[1]) / 2)
-                R.route(ov, cam, [src, mid, dst], ease(clamp((t - 45.2 - k * 0.5) / 1.4)), col=GOLD if k % 2 else EUC,
-                        width=4, alpha=ae)
-        hook = win(t, 0.0, 3.0, 0.05, 0.4)
-        pop = ease(t / 0.2)
-        bold_panel(ov, [("إفريقيا", AFC), ("ضد أوروبا", EUC)], 230, hook)
+                R.route(ov, cam, [src, mid, dst], ease(clamp((t - t0 + 0.2) / 0.9)), col=GOLD if k % 2 else EUC, width=5,
+                        alpha=win(t, t0 - 0.2, 60, 0.1, 0))
+                x, y = cam.px(*mid)
+                popl(ov, x + (110 if k % 2 else -110), y, nm, GOLD if k % 2 else EUC, t, t0, 49.7, 52)
+            popl(ov, W / 2, 1150, "جبل طارق", INK, t, 45.5, 49.7, 70)
         base = R.grade(ov.compose(base), t, 0, i)
     elif t < 16.6:
         # ------- the Mercator illusion
-        m = ease3(clamp((t - 12.3) / 2.4))
+        m = ease3(clamp((t - 13.16) / 1.5))
         sc = 1080 / 2.2
-        img, P = vec_scene(t, m, 0.42 + 0.0 * m, 0.62 - 0.45 * m, sc * (1 - 0.12 * m))
-        a = win(t, 7.9, 16.6, 0.2, 0.2)
+        eu_p = math.exp(-((t - 10.4) / 0.5) ** 2)
+        af_p = math.exp(-((t - 14.3) / 0.5) ** 2)
+        img, P = vec_scene(t, m, 0.42, 0.62 - 0.45 * m, sc * (1 - 0.12 * m), eu_pulse=eu_p, af_pulse=af_p)
+        a = win(t, 8.29, 16.6, 0.1, 0.2)
         tag = "خريطة ميركاتور ديال المدرسة" if m < 0.5 else "الحجم الحقيقي"
         ar_chip(ov, W / 2, 340, tag, a, GOLD if m >= 0.5 else (200, 200, 210))
-        if t < 12.2:
+        if t < 12.38:
             ov.text(W / 2, 220, "شكون فيهم كبر؟", ("ar", 70), INK, a, anchor="mm", rtl=True)
         else:
-            ov.text(W / 2, 220, "ولكن هادي خدعة!", ("ar", 70), GOLD, win(t, 12.2, 14.2, 0.1, 0.3), anchor="mm", rtl=True)
+            popl(ov, W / 2, 220, "خدعة", RED, t, 12.38, 13.6, 110)
         x, y = P(20, 2)
-        label(ov, x, y, "إفريقيا", (255, 246, 230), a, 52)
+        popl(ov, x, y, "إفريقيا", (255, 246, 230), t, 8.29, 16.8, 54 + 20 * af_p)
         x, y = P(15, 51)
-        label(ov, x, y, "أوروبا", (255, 240, 230), a, 48)
-        if t > 15.6:
-            ab = win(t, 15.6, 16.6, 0.1, 0.2)
-            sc2 = 1 + 0.4 * (1 - ease((t - 15.6) / 0.25))
-            ov.d.text((W / 2 * R.SS, 1180 * R.SS), "٣ مرات", direction="rtl", language="ar", font=font("ar", int(200 * sc2) * R.SS), fill=GOLD + (int(255 * ab),),
-                      anchor="mm", stroke_width=int(8 * R.SS), stroke_fill=(4, 10, 22, 230))
-            label(ov, W / 2, 1320, "٣٠ مليون كلم مربع مقابل ١٠ مليون", INK, ab, 38)
+        popl(ov, x, y, "أوروبا", (255, 240, 230), t, 8.29, 16.8, 50 + 24 * eu_p)
+        if t > 15.74:
+            popl(ov, W / 2, 1180, "٣ مرات", GOLD, t, 15.74, 16.8, 200)
+            label(ov, W / 2, 1320, "٣٠ مليون كلم مربع مقابل ١٠ مليون", INK, win(t, 15.9, 16.8, 0.1, 0.1), 38)
         base = R.grade(ov.compose(img), t, 0, i)
-    elif t < 26.4:
+    elif t < 26.5:
         # ------- people
         img = Image.new("RGB", (W, H), (6, 16, 34))
-        a = win(t, 16.6, 26.4, 0.2, 0.2)
+        a = win(t, 16.6, 26.5, 0.1, 0.2)
         label(ov, W / 2, 200, "السكان", GOLD, a, 50)
-        # dot grids: one dot = 10 million people
-        for (n, col, x0, t0, title) in [(150, AFC, 90, 16.9, "إفريقيا"), (75, EUC, 600, 22.2, "أوروبا")]:
-            label(ov, x0 + 195, 300, title, col, win(t, t0 - 0.3, 99, 0.2, 0), 50)
-            shown = int(n * ease(clamp((t - t0) / 1.6)))
+        for (n, col, x0, t0, title) in [(150, AFC, 90, 16.77, "إفريقيا"), (75, EUC, 600, 22.13, "أوروبا")]:
+            popl(ov, x0 + 195, 300, title, col, t, t0, 26.6, 54)
+            shown = int(n * ease(clamp((t - t0) / 1.1)))
             for k in range(shown):
-                cx_ = x0 + 30 + (k % 10) * 37
-                cy_ = 380 + (k // 10) * 37
-                ov.dot(cx_, cy_, 14, col, a)
-        counter(ov, 285, 1000, 1.5, 17.6, t, lambda v: f"{v:.1f} مليار", AFC, 96)
-        counter(ov, 795, 1000, 750, 23.2, t, lambda v: f"{v:.0f} مليون", EUC, 96)
-        counter(ov, 285, 1210, 19, 20.3, t, lambda v: f"{v:.0f}", AFC, 150)
-        counter(ov, 795, 1210, 42, 24.8, t, lambda v: f"{v:.0f}", EUC, 150)
-        label(ov, 285, 1320, "وسيط العمر", INK, a * win(t, 20.3, 99, 0.2, 0), 30)
-        label(ov, 795, 1320, "وسيط العمر، تقريباً", INK, a * win(t, 24.8, 99, 0.2, 0), 30)
+                ov.dot(x0 + 30 + (k % 10) * 37, 380 + (k // 10) * 37, 14, col, a)
+        counter(ov, 285, 1000, 1.5, 17.9, t, lambda v: f"{v:.1f} مليار", AFC, 96)
+        counter(ov, 795, 1000, 750, 23.1, t, lambda v: f"{v:.0f} مليون", EUC, 96)
+        counter(ov, 285, 1210, 19, 21.02, t, lambda v: f"{v:.0f}", AFC, 150)
+        counter(ov, 795, 1210, 42, 25.98, t, lambda v: f"{v:.0f}", EUC, 150)
+        label(ov, 285, 1320, "وسيط العمر", INK, a * win(t, 21.02, 99, 0.1, 0), 30)
+        label(ov, 795, 1320, "وسيط العمر، تقريباً", INK, a * win(t, 25.98, 99, 0.1, 0), 30)
         label(ov, W / 2, 1400, "كل نقطة كتساوي ١٠ مليون نسمة، تقديرات الأمم المتحدة", (190, 190, 200), a, 28)
         base = R.grade(ov.compose(img), t, 0, i)
     else:
-        # ------- geography + climate (textured map)
         base, cam = map_with(t)
-        if t < 35.3:
-            a = win(t, 26.4, 35.3, 0.2, 0.2)
-            sx, sy = cam.px(8, 23)
-            label(ov, sx, sy, "الصحرا الكبرى", (255, 236, 200), a * win(t, 27.8, 99, 0.2, 0), 64)
-            label(ov, sx, sy + 70, "٩ مليون كلم مربع", INK, a * win(t, 28.0, 99, 0.2, 0), 30)
-            R.route(ov, cam, NILE, ease(clamp((t - 29.4) / 1.6)), col=(90, 170, 230), width=6, alpha=a, head=True)
-            nx, ny = cam.px(33.5, 22)
-            label(ov, nx + 30, ny, "النيل، حوالي ٦٦٥٠ كلم", (150, 200, 240), a * win(t, 30.6, 99, 0.2, 0), 32, anchor="lm")
-            if t > 31.4:
-                ae = win(t, 31.4, 35.3, 0.3, 0.2)
-                for nm, (lo, la) in [("جبال الألب", (10, 46.3)), ("الفيوردات", (8, 62)), ("الجزر", (-4, 55)), ("البرانس", (0.5, 42.6))]:
-                    x, y = cam.px(lo, la)
-                    ov.dot(x, y, 6, EUC, ae)
-                    label(ov, x + 14, y, nm, INK, ae, 30, anchor="lm")
+        if t < 35.4:
+            # ------- geography: every name appears on its word
+            sa = win(t, 27.9, 31.5, 0.15, 0.4)
+            if sa > 0:
+                pts = [tuple(q) for q in cam.pxa(catmull(SAHARA + SAHARA[:1], 8))]
+                ov.poly(pts, (240, 200, 120), 0.18 * sa, outline=GOLD, ow=3)
+            sx, sy = cam.px(4, 23)
+            popl(ov, sx, sy, "الصحرا الكبرى", (255, 236, 200), t, 27.9, 31.5, 72)
+            label(ov, sx, sy + 80, "٩ مليون كلم مربع", INK, win(t, 28.2, 31.5, 0.15, 0.3), 32)
+            R.route(ov, cam, NILE, ease(clamp((t - 29.98) / 0.9)), col=(90, 170, 230), width=7,
+                    alpha=win(t, 29.9, 33.0, 0.1, 0.5), head=True)
+            nx, ny = cam.px(33.5, 23)
+            popl(ov, nx + 150, ny, "النيل", (150, 205, 245), t, 30.7, 32.8, 70)
+            label(ov, nx + 150, ny + 70, "حوالي ٦٦٥٠ كلم", INK, win(t, 30.9, 32.8, 0.1, 0.3), 32)
+            for nm, (lo, la), t0 in [("أوروبا", (15, 50), 31.42), ("السواحل", (6, 60), 33.26), ("الجزر", (-3.5, 54.5), 34.3),
+                                     ("الجبال", (10, 46.3), 34.54)]:
+                x, y = cam.px(lo, la)
+                if t0 > 32:
+                    ov.dot(x, y, 8, EUC, win(t, t0, 36, 0.1, 0))
+                popl(ov, x + (0 if t0 < 32 else 16), y, nm, EUC if t0 < 32 else INK, t, t0, 35.6, 80 if t0 < 32 else 46,
+                     anchor="mm" if t0 < 32 else "lm")
         else:
-            a = win(t, 35.3, 42.6, 0.2, 0.2)
-            pe = ease(clamp((t - 35.5) / 1.0))
+            # ------- climate
+            a = win(t, 35.4, 42.6, 0.1, 0.2)
+            pe = ease(clamp((t - 35.58) / 0.8))
+            hot = ease(clamp((t - 38.3) / 0.4))
+            cold = ease(clamp((t - 41.18) / 0.4))
             _, yt = cam.px(0, 23.44)
             _, yb = cam.px(0, -23.44)
-            ov.d.rectangle([0, yt * R.SS, W * R.SS, yb * R.SS], fill=(230, 120, 60, int(22 * a * pe)))
-            ae = win(t, 38.6, 99, 0.3, 0)
+            ov.d.rectangle([0, yt * R.SS, W * R.SS, yb * R.SS], fill=(240, 110, 50, int(70 * a * hot)))
             _, y36 = cam.px(0, 36)
             _, y71 = cam.px(0, 71)
-            ov.d.rectangle([0, max(0, y71) * R.SS, W * R.SS, y36 * R.SS], fill=(90, 150, 230, int(28 * a * ae)))
-            for lat, nm, col, w_ in [(0, "خط الاستواء", GOLD, 4), (23.44, "مدار السرطان", (230, 150, 90), 2),
+            ov.d.rectangle([0, max(0, y71) * R.SS, W * R.SS, y36 * R.SS], fill=(90, 160, 240, int(60 * a * cold)))
+            for lat, nm, col, w_ in [(0, "خط الاستواء", GOLD, 5), (23.44, "مدار السرطان", (230, 150, 90), 2),
                                      (-23.44, "مدار الجدي", (230, 150, 90), 2)]:
                 x0, y = cam.px(-25, lat)
                 x1, _ = cam.px(60, lat)
                 ov.line([(x0, y), (x0 + (x1 - x0) * pe, y)], col, w_, a)
-                label(ov, W - 70, y - 30, nm, col, a * pe, 32, anchor="rm")
-            label(ov, W - 70, y36 + 34, "أوروبا كاملة تقريباً فوق خط ٣٦ شمال", (170, 210, 250), a * ae, 32, anchor="rm")
+                label(ov, W - 70, y - 32, nm, col, a * pe, 36 if lat == 0 else 30, anchor="rm")
+            hx, hy = cam.px(20, 5)
+            popl(ov, hx, hy, "سخون", (255, 200, 150), t, 38.3, 39.8, 90)
+            ex, ey = cam.px(15, 52)
+            popl(ov, ex, ey, "أوروبا", EUC, t, 38.86, 42.7, 80)
+            popl(ov, ex, ey + 100, "معتدل وبارد", (170, 215, 250), t, 41.18, 42.7, 60)
         base = R.grade(ov.compose(base), t, 0, i)
 
     # ---------------- common: captions, punches, end card
@@ -349,6 +386,15 @@ def frame(i):
             fl = 0.28 * (1 - ease(u / 0.35))
             if fl > 0:
                 out = Image.blend(out, Image.new("RGB", (W, H), (255, 232, 180)), fl)
+    for tc, strong in PUNCH:
+        if tc <= t < tc + 0.3:
+            u = (t - tc) / 0.3
+            z = 1 + (0.06 if strong else 0.03) * (1 - ease(u))
+            sh = (8 if strong else 0) * (1 - u) * math.sin(t * 110)
+            cw, ch = W / z, H / z
+            out = out.crop(((W - cw) / 2 + sh, (H - ch) / 2, (W + cw) / 2 + sh, (H + ch) / 2)).resize((W, H), Image.BICUBIC)
+            if strong:
+                out = Image.blend(out, Image.new("RGB", (W, H), (255, 236, 200)), 0.25 * (1 - ease(u / 0.5)))
     fb = min(1.0, ease((DUR - t) / 0.6))
     if fb < 1:
         out = Image.blend(Image.new("RGB", (W, H), (0, 0, 0)), out, fb)
@@ -400,8 +446,12 @@ def synth(path):
     for tc in CUTS:
         place(whoosh(1.2), tc - 0.6, 0.5)
         place(boom(), tc, 0.6)
-    for t0 in (0.05, 3.1, 12.4, 15.7, 17.6, 23.2, 27.8, 30.6, 35.5, 49.6):
-        place(chime(1318.5), t0, 0.15)
+    for t0, strong in PUNCH:
+        place(chime(1318.5 if not strong else 987.8), t0, 0.12)
+        if strong:
+            place(boom(), t0, 0.7)
+    place(whoosh(0.9), 3.9, 0.6)   # pull into the strait
+    place(whoosh(0.9), 44.9, 0.6)
     place(boom(), 49.6, 0.9)
     st = np.stack([mix, np.roll(mix, 400)], 1)
     st *= 0.9 / np.abs(st).max()

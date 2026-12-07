@@ -127,6 +127,40 @@ def fist(d, cx, cy, a):
         d.line([(cx - 25 + k * 22) * SS, (cy - 35) * SS, (cx - 25 + k * 22) * SS, (cy - 5) * SS], fill=(15, 15, 18, A), width=int(3 * SS))
 
 
+PHOTOS = {}
+MASK = None
+
+
+def photo(img, k, t, dim, sc):
+    """Paste the user's photo into panel k with a slow push-in; dim when the other side is active."""
+    global MASK
+    if not PHOTOS:
+        for kk, f in (("R", "m5.jpg"), ("L", "h2.jpg")):
+            PHOTOS[kk] = Image.open(os.path.join(HERE, "assets", f)).convert("RGB")
+    x0, x1 = PANELS[k]
+    pw, ph = x1 - x0 - 8, PY1 - PY0 - 8
+    src = PHOTOS[k]
+    sw, sh = src.size
+    z = (1.0 + 0.06 * (t / DUR)) * sc            # slow push-in, small pop when highlighted
+    cw = sw / z
+    ch = cw * ph / pw
+    if ch > sh:
+        ch = sh / z
+        cw = ch * pw / ph
+    left = (sw - cw) / 2
+    top = 0 if k == "R" else (sh - ch) * 0.1
+    crop = src.resize((pw, ph), Image.LANCZOS, box=(left, top, left + cw, top + ch))
+    if k == "R":                                 # black-and-white photo: warm sepia lift
+        g = np.asarray(crop.convert("L"), float)[..., None]
+        crop = Image.fromarray(np.clip(g * np.array([1.05, 0.98, 0.86]) + 8, 0, 255).astype(np.uint8))
+    if dim < 1:
+        crop = Image.blend(Image.new("RGB", crop.size, (8, 18, 36)), crop, dim)
+    if MASK is None:
+        MASK = Image.new("L", (pw, ph), 0)
+        ImageDraw.Draw(MASK).rounded_rectangle([0, 0, pw - 1, ph - 1], radius=22, fill=255)
+    img.paste(crop, (x0 + 4, PY0 + 4), MASK)
+
+
 def frame(i):
     t = i / FPS
     img = C.BG.copy()
@@ -144,10 +178,7 @@ def frame(i):
         cx = (x0 + x1) / 2
         dim = 1.0 if on else 0.45
         sc = 1.0 + (0.05 if hl else 0) + 0.04 * (1 - ease(clamp((t - (b[0] if b else 0)) / 0.25))) * hl
-        if k == "R":
-            fig_m5(ov.d, cx, 430, 1.25 * sc, dim)
-        else:
-            fig_h2(ov.d, cx - 20, 430, 1.25 * sc, dim, swing=math.sin(t * 2) * 0.5)
+        photo(img, k, t, dim, sc)
 
     # ---- per-beat panel badges
     def badge(k, big, small, t0, t1, col=GOLD):

@@ -136,7 +136,15 @@ def draw(pose):
 
 
 if __name__ == "__main__":
-    out = os.path.join(HERE, "assets")
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--black", action="store_true", help="all-black outfit")
+    ap.add_argument("--out", default=os.path.join(HERE, "assets"))
+    args = ap.parse_args()
+    if args.black:
+        HOOD, HOOD_D, PANT = (34, 34, 38), (52, 52, 58), (24, 24, 28)
+    out = args.out
+    os.makedirs(out, exist_ok=True)
     for k, n in [("R", "guy_right"), ("L", "guy_left"), ("O", "guy_open")]:
         draw(k).save(os.path.join(out, n + ".png"))
     print("ok")

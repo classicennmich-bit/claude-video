@@ -166,6 +166,10 @@ def fist(d, cx, cy, a):
         d.line([(cx - 25 + k * 22) * SS, (cy - 35) * SS, (cx - 25 + k * 22) * SS, (cy - 5) * SS], fill=(15, 15, 18, A), width=int(3 * SS))
 
 
+HALF = {}
+for _k, _n in (("R", "guy_right"), ("L", "guy_left"), ("O", "guy_open")):
+    _g = Image.open(os.path.join(HERE, "assets", _n + ".png")).convert("RGBA").crop((0, 0, 400, 410))
+    HALF[_k] = _g.resize((int(400 * 2.3), int(410 * 2.3)), Image.LANCZOS)   # waist-up, large
 PHOTOS = {}
 MASK = None
 
@@ -281,9 +285,9 @@ def frame(i):
     pose = side
     tchange = max([bb[0] for bb in BEATS if bb[0] <= t] or [0])
     jump = (1 - ease((t - tchange) / 0.18)) * 18
-    g = C.GUY[pose]
+    g = HALF[pose]
     gx = W // 2 - g.width // 2 + (30 if pose == "R" else -30 if pose == "L" else 0)
-    gy = H - g.height + 40 + int(math.sin(t * 2 * math.pi * 0.9) * 5 - jump)
+    gy = H - g.height + 20 + int(math.sin(t * 2 * math.pi * 0.9) * 5 - jump)
     out.alpha_composite(g, (gx, gy))
     return out.convert("RGB").tobytes()
 

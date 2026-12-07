@@ -176,6 +176,13 @@ def build_level(name, lon0, lon1, lat0, lat1, dpp, src):
             a = np.array(r)
             if a[:, 0].max() < lon0 - 1 or a[:, 0].min() > lon1 + 1 or a[:, 1].max() < lat0 - 1 or a[:, 1].min() > lat1 + 1:
                 continue
+            if np.abs(np.diff(a[:, 0])).max() > 180:
+                if a[:, 1].min() < -60:
+                    continue  # Antarctica wraps the pole
+                a = a.copy()
+                a[:, 0] = np.degrees(np.unwrap(np.radians(a[:, 0])))  # ring crosses the antimeridian
+                a[:, 0] -= 360 * np.round(np.median(a[:, 0]) / 360)
+                r = a.tolist()
             area = 0.5 * np.sum(a[:-1, 0] * a[1:, 1] - a[1:, 0] * a[:-1, 1])
             px = [((x - lon0) / dpp, (lat1 - y) / dpp) for x, y in r]
             (outer if area < 0 else holes).append(px)

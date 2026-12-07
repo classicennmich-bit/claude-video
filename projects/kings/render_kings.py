@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Mohammed V vs Hassan II — part 1 ("two kings, two photos").
+
+Same comparison layout as the Africa/Europe reel: two panels, caption, pointing
+narrator. The two kings are drawn as faceless symbolic figures (fez + dark glasses
++ jellaba / golf club + patterned polo). Timings are placeholders until the VO exists.
+"""
+import argparse, math, os, sys
+import numpy as np
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+AE_DIR = os.path.join(HERE, "..", "africa-europe")
+sys.path.insert(0, AE_DIR)
+sys.path.insert(0, os.path.join(HERE, "..", "fez-documentary"))
+import render as R  # noqa: E402
+import render_cmp as C  # noqa: E402
+from render import W, H, FPS, GOLD, INK, Overlay, win, ease, clamp  # noqa: E402
+
+SS = R.SS
+ar, pop = C.ar, C.pop
+M5C = (200, 60, 55)      # Mohammed V accent (fez red)
+H2C = (90, 170, 120)     # Hassan II accent (golf green)
+PANELS = {"R": (560, 1020), "L": (60, 520)}   # R = Mohammed V, L = Hassan II
+PY0, PY1 = 250, 740
+
+# (start, end, pose, caption)  — R = Mohammed V, L = Hassan II, O = both
+BEATS = [
+    (0.2, 2.2, "R", "هاد الراجل بالطربوش والنظاضر الكحلين"),
+    (2.2, 4.0, "L", "وهاد الراجل بعصا الغولف"),
+    (4.0, 6.6, "O", "الأب وولدو، ولكن ماشي بحال بحال"),
+    (6.8, 10.4, "R", "محمد الخامس تزاد ففاس عام ١٩٠٩"),
+    (10.4, 15.0, "R", "ولّا سلطان وعندو غير ١٨ عام، والمغرب تحت الحماية"),
+    (15.2, 19.0, "L", "الحسن الثاني تزاد فالرباط عام ١٩٢٩"),
+    (19.0, 23.4, "L", "قرا الحقوق ففرنسا، وكبر وهو كيشوف باه كيصارع"),
+    (23.6, 26.6, "R", "الأول ورث بلاد محتلة"),
+    (26.6, 30.4, "L", "والثاني ورث بلاد مستقلة، ولكن كلها مشاكل"),
+    (30.6, 33.6, "R", "محمد الخامس حكم بالصبر والهدوء"),
+    (33.6, 36.6, "L", "والحسن الثاني حكم بالذكاء والقبضة"),
+    (36.8, 40.6, "O", "ولكن شكون فيهم واجه التحدي الأصعب؟"),
+    (40.6, 44.0, "O", "كتب فالكومنت، الطربوش ولا الغولف؟"),
+]
+DUR = 45.0
+
+
+def beat_at(t):
+    cur = None
+    for b in BEATS:
+        if b[0] - 0.05 <= t:
+            cur = b
+    return cur
+
+
+# ---------------------------------------------------------------- figures (no faces)
+def P(ox, oy, s, *xy):
+    return [(ox + v * s if i % 2 == 0 else oy + v * s) * SS for i, v in enumerate(xy)]
+
+
+def fig_m5(d, cx, cy, s, a):
+    """Faceless figure: red fez, dark glasses, light jellaba with hood."""
+    A = int(255 * a)
+    K = (15, 15, 18, A)
+    ox, oy = cx, cy
+    # jellaba body
+    body = [(-120, 230), (-95, 70), (-45, 35), (45, 35), (95, 70), (120, 230)]
+    d.polygon([(ox * SS + x * s * SS, oy * SS + y * s * SS) for x, y in body], fill=(176, 180, 168, A), outline=K, width=int(4 * SS))
+    d.line(P(ox, oy, s, 0, 60, 0, 230), fill=(120, 124, 115, A), width=int(4 * SS))          # front seam
+    d.polygon([(ox * SS + x * s * SS, oy * SS + y * s * SS) for x, y in [(-45, 35), (0, 75), (45, 35)]],
+              fill=(240, 240, 235, A), outline=K, width=int(3 * SS))                          # shirt collar
+    d.polygon([(ox * SS + x * s * SS, oy * SS + y * s * SS) for x, y in [(-8, 45), (8, 45), (5, 90), (-5, 90)]], fill=(40, 40, 45, A))  # tie
+    # head (blank)
+    d.ellipse(P(ox, oy, s, -42, -70, 42, 30), fill=(214, 192, 165, A), outline=K, width=int(4 * SS))
+    # sunglasses
+    for gx in (-20, 20):
+        d.rounded_rectangle(P(ox, oy, s, gx - 17, -32, gx + 17, -12), radius=int(7 * SS), fill=(20, 20, 24, A))
+    d.line(P(ox, oy, s, -4, -26, 4, -26), fill=K, width=int(3 * SS))
+    # fez
+    d.polygon([(ox * SS + x * s * SS, oy * SS + y * s * SS) for x, y in [(-36, -58), (36, -58), (28, -128), (-28, -128)]],
+              fill=M5C + (A,), outline=K, width=int(4 * SS))
+    d.line(P(ox, oy, s, 0, -128, 30, -95), fill=K, width=int(4 * SS))                         # tassel
+
+
+def fig_h2(d, cx, cy, s, a, swing=0.0):
+    """Faceless figure: patterned polo, glove, golf club."""
+    A = int(255 * a)
+    K = (15, 15, 18, A)
+    ox, oy = cx, cy
+    # club (behind)
+    ang = math.radians(-35 + 20 * swing)
+    hx, hy = 70, 120
+    ex, ey = hx - math.sin(ang) * 230, hy - math.cos(ang) * 230
+    d.line(P(ox, oy, s, hx, hy, ex, ey), fill=(200, 205, 210, A), width=int(6 * SS))
+    d.ellipse(P(ox, oy, s, ex - 16, ey - 10, ex + 16, ey + 10), fill=(60, 60, 65, A), outline=K, width=int(2 * SS))
+    # body (polo)
+    body = [(-110, 230), (-100, 70), (-45, 35), (45, 35), (100, 70), (110, 230)]
+    pts = [(ox * SS + x * s * SS, oy * SS + y * s * SS) for x, y in body]
+    d.polygon(pts, fill=(236, 214, 210, A), outline=K, width=int(4 * SS))
+    for yy in range(60, 225, 16):                                                              # dot pattern
+        for xx in range(-90, 95, 16):
+            if abs(xx) < 100 - (230 - yy) * 0.05:
+                d.ellipse(P(ox, oy, s, xx - 3, yy - 3, xx + 3, yy + 3), fill=(180, 70, 70, A))
+    d.polygon([(ox * SS + x * s * SS, oy * SS + y * s * SS) for x, y in [(-40, 35), (0, 70), (40, 35)]],
+              fill=(236, 214, 210, A), outline=K, width=int(3 * SS))                          # collar
+    # arm + glove
+    d.line(P(ox, oy, s, 70, 80, 70, 120), fill=(214, 192, 165, A), width=int(26 * s * SS))
+    d.ellipse(P(ox, oy, s, 52, 104, 90, 140), fill=(250, 250, 250, A), outline=K, width=int(3 * SS))
+    # head (blank) + side hair
+    d.ellipse(P(ox, oy, s, -42, -70, 42, 30), fill=(205, 175, 145, A), outline=K, width=int(4 * SS))
+    d.arc(P(ox, oy, s, -44, -50, 44, 20), 150, 210, fill=(150, 150, 150, A), width=int(8 * SS))
+    d.arc(P(ox, oy, s, -44, -50, 44, 20), 330, 30, fill=(150, 150, 150, A), width=int(8 * SS))
+
+
+# ---------------------------------------------------------------- icons
+def chain(d, cx, cy, a):
+    A = int(255 * a)
+    for k in range(4):
+        x = cx - 75 + k * 50
+        d.rounded_rectangle([(x - 28) * SS, (cy - 16) * SS, (x + 28) * SS, (cy + 16) * SS], radius=int(16 * SS),
+                            outline=(200, 200, 210, A), width=int(8 * SS))
+
+
+def fist(d, cx, cy, a):
+    A = int(255 * a)
+    d.rounded_rectangle([(cx - 45) * SS, (cy - 35) * SS, (cx + 45) * SS, (cy + 40) * SS], radius=int(20 * SS),
+                        fill=(214, 192, 165, A), outline=(15, 15, 18, A), width=int(4 * SS))
+    for k in range(3):
+        d.line([(cx - 25 + k * 22) * SS, (cy - 35) * SS, (cx - 25 + k * 22) * SS, (cy - 5) * SS], fill=(15, 15, 18, A), width=int(3 * SS))
+
+
+def frame(i):
+    t = i / FPS
+    img = C.BG.copy()
+    ov = Overlay()
+    b = beat_at(t)
+    side = b[2] if b and t < b[1] + 0.3 else "O"
+    for k, name, col in [("R", "محمد الخامس", M5C), ("L", "الحسن الثاني", H2C)]:
+        x0, x1 = PANELS[k]
+        hl = side == k
+        on = hl or side == "O"
+        ar(ov, (x0 + x1) / 2, 175, name, (255, 255, 255) if on else (150, 160, 175), 1, 66 if hl else 58)
+        ImageDraw.Draw(img).rounded_rectangle([x0, PY0, x1, PY1], radius=26, fill=(8, 18, 36))
+        ov.d.rounded_rectangle([x0 * SS, PY0 * SS, x1 * SS, PY1 * SS], radius=26 * SS,
+                               outline=(GOLD if hl else (60, 80, 110)) + (255,), width=int((5 if hl else 2) * SS))
+        cx = (x0 + x1) / 2
+        dim = 1.0 if on else 0.45
+        sc = 1.0 + (0.05 if hl else 0) + 0.04 * (1 - ease(clamp((t - (b[0] if b else 0)) / 0.25))) * hl
+        if k == "R":
+            fig_m5(ov.d, cx, 430, 1.25 * sc, dim)
+        else:
+            fig_h2(ov.d, cx - 20, 430, 1.25 * sc, dim, swing=math.sin(t * 2) * 0.5)
+
+    # ---- per-beat panel badges
+    def badge(k, big, small, t0, t1, col=GOLD):
+        a, s = pop(t, t0, t1)
+        if a <= 0:
+            return
+        x0, x1 = PANELS[k]
+        ov.d.rounded_rectangle([(x0 + 20) * SS, 575 * SS, (x1 - 20) * SS, 725 * SS], radius=20 * SS, fill=(4, 10, 22, int(215 * a)))
+        ar(ov, (x0 + x1) / 2, 630, big, col, a, 70 * s)
+        ar(ov, (x0 + x1) / 2, 695, small, INK, a, 32)
+
+    badge("R", "١٩٠٩", "تزاد ففاس", 7.9, 10.4)
+    badge("R", "١٨ عام", "ولّا سلطان", 11.4, 15.0)
+    badge("L", "١٩٢٩", "تزاد فالرباط", 17.3, 19.0)
+    badge("L", "الحقوق", "قرا ففرنسا", 19.4, 23.4)
+    a, s = pop(t, 24.6, 26.8)
+    if a > 0:
+        chain(ov.d, 790, 650, a)
+        ar(ov, 790, 705, "بلاد محتلة", INK, a, 34)
+    badge("L", "الاستقلال", "ولكن كلها مشاكل", 28.0, 30.5, H2C)
+    badge("R", "الصبر", "والهدوء", 31.8, 33.6, M5C)
+    a, s = pop(t, 35.4, 36.7)
+    if a > 0:
+        fist(ov.d, 290, 640, a)
+        ar(ov, 290, 710, "القبضة", GOLD, a, 40)
+    a, s = pop(t, 38.6, 40.6)
+    ar(ov, W / 2, 495, "؟", GOLD, a, 200 * s, stroke=8)
+    # hook: "same blood" bracket between the panels
+    a, s = pop(t, 4.6, 6.8)
+    if a > 0:
+        ov.line([(250, 760), (250, 790), (830, 790), (830, 760)], GOLD, 4, a)
+        ar(ov, W / 2, 790, "الأب وولدو", GOLD, a, 46 * s)
+    # CTA vote bar
+    if t > 40.6:
+        a = win(t, 40.6, 99, 0.2, 0)
+        for x, txt, col in [(790, "الطربوش", M5C), (290, "الغولف", H2C)]:
+            ov.d.rounded_rectangle([(x - 170) * SS, 590 * SS, (x + 170) * SS, 700 * SS], radius=30 * SS, fill=col + (int(235 * a),))
+            ar(ov, x, 645, txt, (255, 255, 255), a, 54)
+
+    # ---- caption with current word
+    if b and t < b[1] + 0.3 and not (4.6 < t < 6.8):
+        words = b[3].split()
+        L = np.cumsum([0] + [len(w) + 2 for w in words])
+        wt = b[0] + L / L[-1] * (b[1] - b[0])
+        cur = int(np.clip(np.searchsorted(wt, t, side="right") - 1, 0, len(words) - 1))
+        fnt = R.font("ar", 44 * SS)
+        widths = [fnt.getlength(w, direction="rtl") for w in words]
+        gap = 14 * SS
+        tot = sum(widths) + gap * (len(words) - 1)
+        x = (W * SS + tot) / 2
+        ca = win(t, b[0] - 0.05, b[1] + 0.3, 0.06, 0.15)
+        for k, (w, wd) in enumerate(zip(words, widths)):
+            ov.d.text((x - wd, 815 * SS), w, font=fnt, fill=(GOLD if k == cur else (255, 255, 255)) + (int(255 * ca),),
+                      anchor="lm", direction="rtl", language="ar", stroke_width=int(3 * SS), stroke_fill=(4, 10, 22, 220))
+            x -= wd + gap
+
+    out = ov.compose(img).convert("RGBA")
+    pose = side
+    tchange = max([bb[0] for bb in BEATS if bb[0] <= t] or [0])
+    jump = (1 - ease((t - tchange) / 0.18)) * 18
+    g = C.GUY[pose]
+    gx = W // 2 - g.width // 2 + (30 if pose == "R" else -30 if pose == "L" else 0)
+    gy = H - g.height + 40 + int(math.sin(t * 2 * math.pi * 0.9) * 5 - jump)
+    out.alpha_composite(g, (gx, gy))
+    return out.convert("RGB").tobytes()
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview", nargs="*", type=float, default=[1, 3, 5.5, 9, 13, 18, 21, 25.5, 29, 32.5, 35.8, 39.5, 42])
+    args = ap.parse_args()
+    os.makedirs(os.path.join(HERE, "out"), exist_ok=True)
+    C.load()
+    ims = []
+    for s in args.preview:
+        im = Image.frombytes("RGB", (W, H), frame(int(s * FPS)))
+        im.save(os.path.join(HERE, "out", f"k1_{s:05.1f}.png"))
+        ims.append(im.resize((270, 480)))
+    c = 5
+    r = (len(ims) + c - 1) // c
+    sheet = Image.new("RGB", (270 * c, 480 * r))
+    for k, im in enumerate(ims):
+        sheet.paste(im, ((k % c) * 270, (k // c) * 480))
+    sheet.save(os.path.join(HERE, "out", "k1_sheet.png"))
+    print("ok")

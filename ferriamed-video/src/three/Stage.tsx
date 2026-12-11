@@ -32,7 +32,7 @@ export const Stage: React.FC<{children: React.ReactNode; keyPos?: [number, numbe
       intensity={2.4}
       color="#FFE0C2"
       castShadow
-      shadow-mapSize={[2048, 2048]}
+      shadow-mapSize={[1024, 1024]}
       shadow-camera-left={-6}
       shadow-camera-right={6}
       shadow-camera-top={6}

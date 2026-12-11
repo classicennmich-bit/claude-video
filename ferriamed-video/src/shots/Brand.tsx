@@ -3,7 +3,7 @@ import {AbsoluteFill, Img, staticFile} from 'remotion';
 import * as THREE from 'three';
 import {float, mix, path3, pop, prog, snap} from '../anim';
 import {DHTMolecule, Follicle} from '../three/Anatomy';
-import {Cutout} from '../three/Cutout';
+import {Character, Head} from '../three/Character';
 import {Label3D} from '../three/Label3D';
 import {CameraRig, ShadowFloor, Stage} from '../three/Stage';
 import {C, FONT, FONT_AR, SHOTS, wt} from '../theme';
@@ -12,16 +12,19 @@ import {useGlobalTime} from './util';
 const BRIGHT_BG = `radial-gradient(circle at 50% 45%, #F4E6DA 0%, ${C.beige} 40%, ${C.champagne} 100%)`;
 
 /* ---------- 08 — diagnosis: scalp map ---------- */
-const BH = 3.2; // bust height
-const BY = 0.2;
-// scalp area on the bust artwork (fractions of bust height, relative to its centre)
-const SC = {x: -0.03 * BH, y: 0.3 * BH, rx: 0.2 * BH, ry: 0.13 * BH};
-const ZONES = [
-  {name: 'HAIRLINE PATTERN', u: 0.55, v: -0.55, w: 70, lp: [0.85, 1.25, 0.5] as [number, number, number]},
-  {name: 'HAIR DENSITY', u: -0.1, v: 0.6, w: 71, lp: [-0.75, 2.25, 0.5] as [number, number, number]},
-  {name: 'FOLLICLE CONDITION', u: -0.7, v: -0.1, w: 72, lp: [-1.0, 0.75, 0.5] as [number, number, number]},
+const S = 7;
+const HEAD_Y = 0.2;
+const onScalp = (theta: number, phi: number, lift = 1.02): [number, number, number] => [
+  Math.sin(theta) * Math.sin(phi) * 0.132 * 0.93 * S * lift,
+  Math.cos(theta) * 0.132 * 1.1 * S * lift + HEAD_Y,
+  Math.sin(theta) * Math.cos(phi) * 0.132 * S * lift,
 ];
-const onScalp = (u: number, v: number, z = 0.02): [number, number, number] => [SC.x + u * SC.rx, BY + SC.y + v * SC.ry, z];
+const ZONES = [
+  {name: 'HAIRLINE PATTERN', th: 0.8, ph: 0.0, w: 70, lp: [0.55, 1.75, 1.5] as [number, number, number]},
+  {name: 'HAIR DENSITY', th: 0.2, ph: 0, w: 71, lp: [-0.8, 1.7, -0.3] as [number, number, number]},
+  {name: 'FOLLICLE CONDITION', th: 0.85, ph: 1.4, w: 72, lp: [1.05, 1.3, 0.3] as [number, number, number]},
+];
+
 const Bar: React.FC<{label: string; v: number; p: number}> = ({label, v, p}) => (
   <div style={{marginBottom: 20, opacity: p}}>
     <div style={{fontFamily: FONT, fontSize: 24, letterSpacing: 3, color: C.charcoal, fontWeight: 500}}>{label}</div>
@@ -35,17 +38,16 @@ export const Diagnosis: React.FC = () => {
   const g = useGlobalTime('diag');
   const {from, to} = SHOTS.diag;
   const lt = g - from;
-  const push = prog(g, from, to, (x) => x);
-  const pos: [number, number, number] = [Math.sin(-0.25 + lt * 0.12) * 6, mix(1.6, 1.3, push), mix(7.5, 5.8, push)];
+  const orbit = -0.9 + lt * 0.35;
+  const pos: [number, number, number] = [Math.sin(orbit) * 4.4, mix(11, 9.6, prog(g, from, to)), Math.cos(orbit) * 4.4];
   const dots = useMemo(() => {
     const out: {p: [number, number, number]; d: number}[] = [];
-    for (let i = 0; i < 180; i++) {
-      const r = Math.sqrt((i + 0.5) / 180);
-      const a = i * 2.39996;
-      const u = r * Math.cos(a);
-      const v = r * Math.sin(a);
-      const thin = Math.max(Math.exp(-((u + 0.1) ** 2 + (v - 0.55) ** 2) / 0.08), Math.exp(-((u - 0.55) ** 2 + (v + 0.5) ** 2) / 0.06));
-      out.push({p: onScalp(u, v, 0.03), d: 1 - 0.8 * thin});
+    for (let i = 0; i < 260; i++) {
+      const th = Math.acos(1 - (i / 260) * 0.9);
+      const ph = i * 2.39996;
+      const crown = Math.exp(-((th - 0.15) ** 2) / 0.05);
+      const front = Math.exp(-((th - 0.75) ** 2) / 0.03) * Math.max(0, Math.cos(ph));
+      out.push({p: onScalp(th, ph, 1.012), d: 1 - 0.75 * Math.max(crown, front)});
     }
     return out;
   }, []);
@@ -54,12 +56,14 @@ export const Diagnosis: React.FC = () => {
   return (
     <AbsoluteFill style={{background: BRIGHT_BG}}>
       <Stage mood="bright">
-        <CameraRig pos={pos} target={[0, 0.9, 0]} fov={30} />
+        <CameraRig pos={pos} target={[0, 0.1, 0]} fov={30} />
         <group position-y={float(g, 0.04, 0.9)}>
-          <Cutout k="bust_calm" height={BH} position={[0, BY, 0]} pivot="center" billboard={false} shadow={false} t={g} lit={false} />
+          <group position-y={HEAD_Y} scale={S}>
+            <Head />
+          </group>
           {dots.map((d, i) => (
             <mesh key={i} position={d.p} scale={map * (0.6 + 0.4 * d.d)}>
-              <circleGeometry args={[0.02, 10]} />
+              <sphereGeometry args={[0.022, 8, 8]} />
               <meshBasicMaterial color={d.d > 0.6 ? C.teal : '#E0A23A'} toneMapped={false} />
             </mesh>
           ))}
@@ -67,11 +71,11 @@ export const Diagnosis: React.FC = () => {
             const p = prog(g, wt(z.w) - 0.1, wt(z.w) + 0.2, snap) * (1 - prog(g, to - 0.25, to));
             return (
               <group key={z.name}>
-                <mesh position={onScalp(z.u, z.v, 0.05)} scale={(1 + Math.sin(g * 6 + i) * 0.12) * p}>
-                  <ringGeometry args={[0.1, 0.13, 32]} />
+                <mesh position={onScalp(z.th, z.ph)} scale={(1 + Math.sin(g * 6 + i) * 0.12) * p}>
+                  <ringGeometry args={[0.14, 0.18, 32]} />
                   <meshBasicMaterial color={C.tealLight} side={THREE.DoubleSide} toneMapped={false} />
                 </mesh>
-                <Label3D text={z.name} position={z.lp} anchor={onScalp(z.u, z.v, 0.06)} opacity={p} height={0.15} />
+                <Label3D text={z.name} position={z.lp} anchor={onScalp(z.th, z.ph, 1.05)} opacity={p} height={0.15} />
               </group>
             );
           })}
@@ -138,12 +142,15 @@ export const Journey: React.FC = () => {
             </group>
           );
         })}
-        <Cutout
-          k="threequarter"
-          height={1.8}
-          position={[cx, moving ? Math.abs(Math.sin(g * 8)) * 0.035 : 0, zOf(fx) + 0.3]}
-          roll={moving ? Math.sin(g * 8) * 0.03 : 0}
-          t={g}
+        <Character
+          position={[cx, moving ? Math.abs(Math.sin(g * 8)) * 0.025 : 0, zOf(fx) + 0.25]}
+          rotation-y={Math.PI / 2 - 0.3}
+          walk={g * 8}
+          stride={moving ? 0.35 : 0}
+          rArm={[moving ? Math.sin(g * 8 + Math.PI) * 0.35 : 0, 0, 0.25]}
+          lArm={[moving ? Math.sin(g * 8) * 0.35 : 0, 0, 0.25]}
+          headYaw={-0.35}
+          smile={0.4 + 0.4 * walkP}
         />
         <ShadowFloor y={-0.21} opacity={0.15} />
       </Stage>

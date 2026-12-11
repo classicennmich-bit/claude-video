@@ -16,7 +16,17 @@ export const CameraRig: React.FC<{pos: [number, number, number]; target: [number
 };
 
 /** Shared lighting language: warm key from upper-left (the "window"), cool teal rim, soft fill. */
-export const Stage: React.FC<{children: React.ReactNode; keyPos?: [number, number, number]; exposure?: number}> = ({children, keyPos = [-4, 7, 5], exposure = 1}) => (
+const MOODS = {
+  // warm dark room lit by the window (reference look)
+  room: {amb: 0.3, hemi: 0.35, key: 3.6, keyColor: '#FFCF9A', rim: 0.5},
+  micro: {amb: 0.5, hemi: 0.55, key: 2.4, keyColor: '#FFE0C2', rim: 0.9},
+  bright: {amb: 0.6, hemi: 0.6, key: 2.2, keyColor: '#FFE7CF', rim: 0.7},
+} as const;
+export type Mood = keyof typeof MOODS;
+
+export const Stage: React.FC<{children: React.ReactNode; keyPos?: [number, number, number]; exposure?: number; mood?: Mood}> = ({children, keyPos = [-4, 7, 5], exposure = 1, mood = 'bright'}) => {
+  const m = MOODS[mood];
+  return (
   <ThreeCanvas
     width={W}
     height={H}
@@ -25,14 +35,16 @@ export const Stage: React.FC<{children: React.ReactNode; keyPos?: [number, numbe
     shadows
     camera={{fov: 35, near: 0.05, far: 200}}
   >
-    <ambientLight intensity={0.55} color="#FFE9D6" />
-    <hemisphereLight args={['#FFF3E6', '#8C6A55', 0.6]} />
+    <ambientLight intensity={m.amb} color="#FFE9D6" />
+    <hemisphereLight args={['#FFF3E6', '#6B4E3E', m.hemi]} />
     <directionalLight
       position={keyPos}
-      intensity={2.4}
-      color="#FFE0C2"
+      intensity={m.key}
+      color={m.keyColor}
       castShadow
       shadow-mapSize={[1024, 1024]}
+      shadow-camera-near={0.5}
+      shadow-camera-far={30}
       shadow-camera-left={-6}
       shadow-camera-right={6}
       shadow-camera-top={6}
@@ -40,10 +52,11 @@ export const Stage: React.FC<{children: React.ReactNode; keyPos?: [number, numbe
       shadow-bias={-0.0004}
       shadow-radius={6}
     />
-    <directionalLight position={[5, 3, -5]} intensity={0.9} color="#7FC6D6" />
+    <directionalLight position={[5, 3, -5]} intensity={m.rim} color="#7FC6D6" />
     {children}
   </ThreeCanvas>
-);
+  );
+};
 
 /** Soft contact shadow catcher. */
 export const ShadowFloor: React.FC<{y?: number; size?: number; opacity?: number}> = ({y = 0, size = 30, opacity = 0.22}) => (

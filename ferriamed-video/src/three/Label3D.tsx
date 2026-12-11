@@ -13,18 +13,19 @@ export const Label3D: React.FC<{
   color?: string;
   bg?: string;
   weight?: number;
-}> = ({text, position, anchor, opacity = 1, height = 0.22, color = C.white, bg = C.teal, weight = 600}) => {
+  font?: string;
+}> = ({text, position, anchor, opacity = 1, height = 0.22, color = C.white, bg = C.teal, weight = 600, font = FONT}) => {
   const {camera} = useThree();
   const {tex, aspect} = useMemo(() => {
     const cv = document.createElement('canvas');
     const ctx = cv.getContext('2d')!;
     const fs = 64;
-    ctx.font = `${weight} ${fs}px ${FONT}`;
+    ctx.font = `${weight} ${fs}px ${font}`;
     const spaced = text.split('').join(' ');
     const tw = ctx.measureText(spaced).width;
     cv.width = Math.ceil(tw + fs * 1.1);
     cv.height = Math.ceil(fs * 1.7);
-    ctx.font = `${weight} ${fs}px ${FONT}`;
+    ctx.font = `${weight} ${fs}px ${font}`;
     if (bg !== 'none') {
       ctx.fillStyle = bg;
       const r = cv.height / 2;
@@ -35,12 +36,13 @@ export const Label3D: React.FC<{
     ctx.fillStyle = color;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center';
+    ctx.direction = /[\u0600-\u06FF]/.test(text) ? 'rtl' : 'ltr';
     ctx.fillText(spaced, cv.width / 2, cv.height / 2 + 3);
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return {tex: t, aspect: cv.width / cv.height};
-  }, [text, color, bg, weight]);
+  }, [text, color, bg, weight, font]);
   const line = useMemo(() => {
     if (!anchor) return null;
     const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...position), new THREE.Vector3(...anchor)]);

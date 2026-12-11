@@ -3,9 +3,17 @@ import {Film} from './Film';
 import {DURATION_S, FPS, H, W} from './theme';
 
 const handle = delayRender('fonts');
+const FACES: [string, string, number][] = [
+  ['Poppins', 'Poppins-Regular', 400],
+  ['Poppins', 'Poppins-Medium', 500],
+  ['Poppins', 'Poppins-SemiBold', 600],
+  ['Tajawal', 'Tajawal-Medium', 500],
+  ['Tajawal', 'Tajawal-Bold', 700],
+  ['Tajawal', 'Tajawal-ExtraBold', 800],
+];
 Promise.all(
-  (['Regular', 'Medium', 'SemiBold'] as const).map((w, i) => {
-    const f = new FontFace('Poppins', `url(${staticFile(`fonts/Poppins-${w}.ttf`)})`, {weight: String(400 + i * 100)});
+  FACES.map(([fam, file, weight]) => {
+    const f = new FontFace(fam, `url(${staticFile(`fonts/${file}.ttf`)})`, {weight: String(weight)});
     document.fonts.add(f);
     return f.load();
   }),

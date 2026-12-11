@@ -1,45 +1,51 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import {prog} from './anim';
-import {S1Mirror} from './scenes/S1Mirror';
-import {S2Scalp} from './scenes/S2Scalp';
-import {S3DHT} from './scenes/S3DHT';
-import {S4Diagnosis} from './scenes/S4Diagnosis';
-import {S5Journey} from './scenes/S5Journey';
-import {S6Reveal} from './scenes/S6Reveal';
-import {C, FPS, SCENES} from './theme';
+import {AbsoluteFill, Audio, Sequence, staticFile} from 'remotion';
+import {Diagnosis, Journey, Reveal} from './shots/Brand';
+import {Micro} from './shots/Micro';
+import {CausesRoom, CombInsert, MirrorClose, PillowInsert, RoomOpen, ScalpDive} from './shots/RoomShots';
+import {C, FPS, SHOTS, ShotKey, VO_OFFSET} from './theme';
+import {Captions} from './ui/Captions';
+import {CauseChips} from './ui/CauseChips';
 
-const BG: Record<string, string> = {
-  s1: `radial-gradient(circle at 50% 45%, #F1E0D1 0%, ${C.beige} 40%, ${C.champagne} 100%)`,
-  s2: `radial-gradient(circle at 50% 40%, #B98E74 0%, #7B5646 55%, #3E2C25 100%)`,
-  s3: `radial-gradient(circle at 50% 40%, #B98E74 0%, #7B5646 55%, #3E2C25 100%)`,
-  s4: `radial-gradient(circle at 50% 45%, #F1E0D1 0%, ${C.beige} 40%, ${C.champagne} 100%)`,
-  s5: `radial-gradient(circle at 50% 45%, #F1E0D1 0%, ${C.beige} 40%, ${C.champagne} 100%)`,
-  s6: C.beige,
+const COMP: Record<ShotKey, React.FC> = {
+  room: RoomOpen,
+  pillow: PillowInsert,
+  comb: CombInsert,
+  mirror: MirrorClose,
+  dive: ScalpDive,
+  micro: Micro,
+  causes: CausesRoom,
+  diag: Diagnosis,
+  journey: Journey,
+  reveal: Reveal,
 };
-const COMP: Record<string, React.FC> = {s1: S1Mirror, s2: S2Scalp, s3: S3DHT, s4: S4Diagnosis, s5: S5Journey, s6: S6Reveal};
-
-const Fade: React.FC<{children: React.ReactNode; bg: string; fadeIn: boolean}> = ({children, bg, fadeIn}) => {
-  const t = useCurrentFrame() / useVideoConfig().fps;
-  return <AbsoluteFill style={{background: bg, opacity: fadeIn ? prog(t, 0, 0.5) : 1}}>{children}</AbsoluteFill>;
+const BG: Partial<Record<ShotKey, string>> = {
+  micro: 'radial-gradient(circle at 50% 40%, #B98E74 0%, #7B5646 55%, #3E2C25 100%)',
 };
 
 export const Film: React.FC = () => (
-  <AbsoluteFill style={{background: C.champagne}}>
-    {Object.entries(SCENES).map(([k, s], i) => {
+  <AbsoluteFill style={{background: '#2A201B'}}>
+    {(Object.keys(SHOTS) as ShotKey[]).map((k) => {
+      const s = SHOTS[k];
       const Comp = COMP[k];
+      const from = Math.round(s.from * FPS);
       return (
-        <Sequence key={k} from={Math.round(s.from * FPS)} durationInFrames={Math.round((s.to - s.from) * FPS)} name={k}>
-          <Fade bg={BG[k]} fadeIn={i > 0 && k !== 's2' && k !== 's6'}>
+        <Sequence key={k} from={from} durationInFrames={Math.round(s.to * FPS) - from} name={k}>
+          <AbsoluteFill style={{background: BG[k] ?? '#2A201B'}}>
             <Comp />
-          </Fade>
+          </AbsoluteFill>
         </Sequence>
       );
     })}
-    {/* subtle film vignette, shared by every scene */}
-    <AbsoluteFill style={{background: 'radial-gradient(circle at 50% 50%, transparent 60%, rgba(36,35,35,0.22) 100%)', pointerEvents: 'none'}} />
-    <Audio src={staticFile('audio/vo.wav')} volume={1} />
-    <Audio src={staticFile('audio/music.wav')} volume={0.8} />
-    <Audio src={staticFile('audio/sfx.wav')} volume={0.7} />
+    <Sequence from={Math.round(SHOTS.causes.from * FPS)} durationInFrames={Math.round((SHOTS.causes.to - SHOTS.causes.from) * FPS)} name="cause-chips">
+      <CauseChips />
+    </Sequence>
+    <AbsoluteFill style={{background: 'radial-gradient(circle at 50% 50%, transparent 58%, rgba(20,14,10,0.35) 100%)', pointerEvents: 'none'}} />
+    <Captions />
+    <Sequence from={Math.round(VO_OFFSET * FPS)} name="voice-over">
+      <Audio src={staticFile('audio/vo.wav')} />
+    </Sequence>
+    <Audio src={staticFile('audio/music.wav')} volume={0.55} />
+    <Audio src={staticFile('audio/sfx.wav')} volume={0.8} />
   </AbsoluteFill>
 );

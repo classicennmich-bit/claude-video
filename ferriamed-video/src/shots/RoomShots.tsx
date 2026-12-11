@@ -1,41 +1,40 @@
 import React from 'react';
 import {AbsoluteFill} from 'remotion';
-import {float, mix, path3, pop, prog, snap} from '../anim';
-import {ArmInsert, Character} from '../three/Character';
+import {float, mix, path3, prog, snap} from '../anim';
+import {Cutout} from '../three/Cutout';
 import {LooseHair, Room} from '../three/Room';
 import {CameraRig, Stage} from '../three/Stage';
 import {C, SHOTS, wt} from '../theme';
 import {useGlobalTime} from './util';
 
 const CHAR_POS: [number, number, number] = [1.2, 0, -0.2];
-const FACING = Math.PI / 2 - 0.35; // looking at the mirror, three-quarter to camera
+const HEAD: [number, number, number] = [1.2, 1.6, -0.2];
 const KEY: [number, number, number] = [-7, 4.2, 0.4]; // sun through the window
-const blinkAt = (g: number, ...ts: number[]) => (ts.some((x) => g > x && g < x + 0.12) ? 1 : 0);
 
-/** 01 — wide: the room, the man at the mirror. */
+/** 01 — wide: the room, the man at the mirror (side view from the sheet). */
 export const RoomOpen: React.FC = () => {
   const g = useGlobalTime('room');
   const {to} = SHOTS.room;
   const pos = path3(g, [
-    [0, [-1.6, 2.4, 4.6]],
-    [to, [-0.3, 1.9, 3.4]],
+    [0, [-1.6, 2.3, 4.6]],
+    [to, [-0.4, 1.75, 3.3]],
   ]);
   const target = path3(g, [
     [0, [0.4, 1.0, -0.7]],
-    [to, [1.0, 1.25, -0.3]],
+    [to, [1.0, 1.15, -0.3]],
   ]);
   return (
     <AbsoluteFill>
       <Stage mood="room" keyPos={KEY}>
         <CameraRig pos={pos} target={target} fov={44} />
         <Room />
-        <Character position={CHAR_POS} rotation-y={FACING} headYaw={mix(0.5, 0.1, prog(g, 0.6, 1.4, snap))} blink={blinkAt(g, 1.9)} worry={prog(g, 1.6, 2.4) * 0.4} />
+        <Cutout k="side" height={1.8} position={CHAR_POS} t={g} />
       </Stage>
     </AbsoluteFill>
   );
 };
 
-/** 02 — insert: a hair on the pillow, his hand picks it up. */
+/** 02 — insert: a hair on the pillow, his hand (with the watch) picks it up. */
 export const PillowInsert: React.FC = () => {
   const g = useGlobalTime('pillow');
   const {from, to} = SHOTS.pillow;
@@ -44,7 +43,7 @@ export const PillowInsert: React.FC = () => {
   const picked = lift > 0;
   const pillow: [number, number, number] = [-1.0, 0.53, -1.82];
   const hairOn: [number, number, number] = [pillow[0] + 0.05, pillow[1] + 0.118, pillow[2] + 0.05];
-  const hand: [number, number, number] = [mix(hairOn[0] + 0.5, hairOn[0] + 0.06, reach), mix(hairOn[1] + 0.25, hairOn[1] + 0.03, reach) + lift * 0.25, mix(hairOn[2] + 0.45, hairOn[2] + 0.03, reach)];
+  const hand: [number, number, number] = [mix(hairOn[0] + 0.35, hairOn[0] + 0.02, reach), mix(hairOn[1] + 0.3, hairOn[1] - 0.02, reach) + lift * 0.22, mix(hairOn[2] + 0.2, hairOn[2] + 0.06, reach)];
   const pos = path3(g, [
     [from, [pillow[0] + 0.22, 1.3, pillow[2] + 0.42]],
     [to, [pillow[0] + 0.12, 1.08, pillow[2] + 0.3]],
@@ -54,10 +53,8 @@ export const PillowInsert: React.FC = () => {
       <Stage mood="room" keyPos={KEY}>
         <CameraRig pos={pos} target={[hairOn[0], hairOn[1] - 0.02, hairOn[2]]} fov={38} />
         <Room pillowHair={!picked} />
-        <group position={hand} rotation={[0.9, -0.8, 0.2]}>
-          <ArmInsert />
-          {picked && <LooseHair position={[-0.02, -0.06, 0.02]} rotation={[0, 0, -1.2]} seed={2} />}
-        </group>
+        <Cutout k="hand_watch" height={0.24} position={hand} roll={0.5 - reach * 0.3} shadow={false} t={g} idle={0} />
+        {picked && <LooseHair position={[hand[0] - 0.1, hand[1] + 0.01, hand[2] + 0.02]} rotation={[0.6, 0, -0.3]} seed={2} />}
       </Stage>
     </AbsoluteFill>
   );
@@ -82,64 +79,63 @@ export const CombInsert: React.FC = () => {
   );
 };
 
-/** 04 — mirror POV: he notices, rubs his scalp, worried. */
+/** Two expression busts cross-fading (expression swap). */
+const Bust: React.FC<{a: Parameters<typeof Cutout>[0]['k']; b?: Parameters<typeof Cutout>[0]['k']; swap?: number; t: number; height?: number; position: [number, number, number]}> = ({a, b, swap = 0, t, height = 0.62, position}) => (
+  <group>
+    <Cutout k={a} height={height} position={position} pivot="center" shadow={false} opacity={1 - swap} t={t} idle={1.4} />
+    {b && swap > 0 && <Cutout k={b} height={height} position={[position[0], position[1], position[2] + 0.001]} pivot="center" shadow={false} opacity={swap} t={t} idle={1.4} />}
+  </group>
+);
+
+/** 04 — mirror POV: he notices; worried → grimace on "أخف". */
 export const MirrorClose: React.FC = () => {
   const g = useGlobalTime('mirror');
   const {from, to} = SHOTS.mirror;
-  const touch = prog(g, wt(14), wt(15) + 0.2, snap) * (1 - prog(g, wt(18) + 0.1, to, snap));
-  const rub = Math.sin(g * 9) * 0.06 * touch;
-  const head: [number, number, number] = [CHAR_POS[0], 1.62, CHAR_POS[2]];
   const pos = path3(g, [
-    [from, [2.25, 1.66, 0.55]],
-    [wt(18) - 0.1, [2.12, 1.66, 0.38]],
-    [to, [1.98, 1.66, 0.2]],
+    [from, [2.05, 1.62, 1.05]],
+    [wt(18) - 0.1, [1.92, 1.62, 0.8]],
+    [to, [1.8, 1.62, 0.6]],
   ]);
+  const swap = prog(g, wt(18) - 0.15, wt(18) + 0.05);
+  const punch = 1 + prog(g, wt(18) - 0.1, wt(18) + 0.15, snap) * 0.04;
   return (
-    <AbsoluteFill>
+    <AbsoluteFill style={{transform: `scale(${punch})`}}>
       <Stage mood="room" keyPos={KEY}>
-        <CameraRig pos={pos} target={head} fov={30} />
+        <CameraRig pos={pos} target={HEAD} fov={32} />
         <Room />
-        <Character
-          position={CHAR_POS}
-          rotation-y={Math.PI / 2 - 0.15}
-          headPitch={0.08 * touch - 0.03}
-          headYaw={-0.05}
-          lArm={[2.55 * touch, -0.15 * touch + rub, 1.55 * touch + 0.15]}
-          worry={0.3 + prog(g, wt(14), wt(18)) * 0.7}
-          smile={-0.6 * prog(g, wt(16), wt(18))}
-          blink={blinkAt(g, from + 0.3, wt(17))}
-        />
+        <Bust a="bust_worried" b="bust_grimace" swap={swap} t={g} position={HEAD} />
       </Stage>
     </AbsoluteFill>
   );
 };
 
-/** 05 — top of the scalp; the camera dives in. */
+/** 05 — push into the top of his scalp. */
 export const ScalpDive: React.FC = () => {
   const g = useGlobalTime('dive');
   const {from, to} = SHOTS.dive;
-  const top: [number, number, number] = [CHAR_POS[0], 1.66 + 0.145, CHAR_POS[2]];
+  const H = 0.62;
+  const scalp: [number, number, number] = [HEAD[0], HEAD[1] + H * 0.36, HEAD[2]];
   const pos = path3(
     g,
     [
-      [from, [CHAR_POS[0] + 0.7, 2.35, CHAR_POS[2] + 0.75]],
-      [wt(23), [CHAR_POS[0] + 0.32, 2.05, CHAR_POS[2] + 0.32]],
-      [to, [top[0] + 0.004, top[1] + 0.006, top[2] + 0.004]],
+      [from, [HEAD[0] + 0.55, HEAD[1] + 0.05, HEAD[2] + 0.9]],
+      [wt(23), [HEAD[0] + 0.25, HEAD[1] + 0.22, HEAD[2] + 0.5]],
+      [to, [scalp[0] + 0.01, scalp[1], scalp[2] + 0.05]],
     ],
     (x) => x * x * (3 - 2 * x),
   );
-  const scan = prog(g, from + 0.3, wt(23));
+  const scan = prog(g, from + 0.2, wt(24));
   const flash = prog(g, to - 0.35, to);
   return (
     <AbsoluteFill>
       <Stage mood="room" keyPos={KEY}>
-        <CameraRig pos={pos} target={top} fov={36} />
+        <CameraRig pos={pos} target={scalp} fov={36} />
         <Room />
-        <Character position={CHAR_POS} rotation-y={FACING} headPitch={0.12} worry={0.6} blink={blinkAt(g, from + 0.8)} />
-        {/* scanning ring sweeping the scalp */}
-        <mesh position={[top[0], top[1] - 0.12 + scan * 0.11, top[2]]} rotation-x={Math.PI / 2}>
-          <torusGeometry args={[0.135 * Math.sqrt(Math.max(0.05, 1 - (1 - scan) ** 2 * 0.0) ) * (1 - scan * 0.55), 0.003, 8, 64]} />
-          <meshBasicMaterial color={C.tealLight} transparent opacity={0.9 * (1 - prog(g, wt(24), to))} toneMapped={false} />
+        <Bust a="bust_neutral" t={g} position={HEAD} height={H} />
+        {/* scanning line sweeping over the scalp */}
+        <mesh position={[HEAD[0], HEAD[1] + H * 0.45 - scan * H * 0.35, HEAD[2] + 0.02]} rotation-y={Math.atan2(pos[0] - HEAD[0], pos[2] - HEAD[2])}>
+          <planeGeometry args={[H * 0.55, 0.006]} />
+          <meshBasicMaterial color={C.tealLight} transparent opacity={0.95 * (1 - prog(g, wt(24), to))} toneMapped={false} />
         </mesh>
       </Stage>
       <AbsoluteFill style={{background: `radial-gradient(circle at 50% 50%, #FFF4E8 0%, ${C.beige} 50%, ${C.champagne} 100%)`, opacity: flash}} />
@@ -147,33 +143,22 @@ export const ScalpDive: React.FC = () => {
   );
 };
 
-/** 07 — back in the room: "not every hair loss has one cause". */
+/** 07 — back in the room: "not every hair loss has one cause" — the thinking bust. */
 export const CausesRoom: React.FC = () => {
   const g = useGlobalTime('causes');
   const {from, to} = SHOTS.causes;
-  const think = prog(g, wt(56) - 0.1, wt(57) + 0.2, snap);
   const pos = path3(g, [
-    [from, [0.6, 1.62, 1.6]],
-    [from + 0.6, [0.5, 1.5, 2.6]],
-    [wt(61), [0.45, 1.45, 3.3]],
-    [to, [0.4, 1.4, 3.7]],
+    [from, [0.55, 1.45, 1.35]],
+    [from + 0.5, [0.42, 1.32, 1.55]],
+    [to, [0.36, 1.3, 1.8]],
   ]);
+  const swap = prog(g, wt(56) - 0.15, wt(56) + 0.05);
   return (
     <AbsoluteFill>
       <Stage mood="room" keyPos={KEY}>
-        <CameraRig pos={pos} target={[0.3, 1.25 + float(g, 0.01, 0.8), 0.2]} fov={38} />
+        <CameraRig pos={pos} target={[0.3, 1.22 + float(g, 0.008, 0.8), 0.2]} fov={38} />
         <Room />
-        <Character
-          position={[0.3, 0, 0.2]}
-          rotation-y={-0.15}
-          headYaw={-0.1 + float(g, 0.05, 1.2)}
-          headPitch={-0.06 * think}
-          headRoll={0.08 * think}
-          rArm={[1.25 * think, -0.25 * think, 2.2 * think + 0.15]}
-          worry={mix(0.9, 0.2, prog(g, wt(61), wt(62)))}
-          smile={mix(-0.3, 0.2, prog(g, wt(62), wt(65)))}
-          blink={blinkAt(g, from + 0.4, wt(60) + 0.2, wt(64))}
-        />
+        <Bust a="bust_surprised" b="bust_thinking" swap={swap} t={g} position={[0.3, 1.3, 0.2]} height={0.7} />
       </Stage>
     </AbsoluteFill>
   );

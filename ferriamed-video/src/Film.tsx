@@ -1,5 +1,6 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Sequence, staticFile} from 'remotion';
+import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {prog, snap} from './anim';
 import {Diagnosis, Journey, Reveal} from './shots/Brand';
 import {Micro} from './shots/Micro';
 import {CausesRoom, CombInsert, MirrorClose, PillowInsert, RoomOpen, ScalpDive} from './shots/RoomShots';
@@ -23,6 +24,21 @@ const BG: Partial<Record<ShotKey, string>> = {
   micro: 'radial-gradient(circle at 50% 40%, #B98E74 0%, #7B5646 55%, #3E2C25 100%)',
 };
 
+/** Attention grabber on every cut: punch-in zoom, small whip rotation and a warm light flash. */
+const CutPunch: React.FC<{children: React.ReactNode; strength?: number}> = ({children, strength = 1}) => {
+  const t = useCurrentFrame() / useVideoConfig().fps;
+  const p = prog(t, 0, 0.35, snap);
+  const scale = 1 + (1 - p) * 0.14 * strength;
+  const rot = (1 - p) * 2.2 * strength;
+  const flash = (1 - prog(t, 0, 0.18)) * 0.35 * strength;
+  return (
+    <AbsoluteFill style={{transform: `scale(${scale}) rotate(${rot}deg)`}}>
+      {children}
+      <AbsoluteFill style={{background: 'radial-gradient(circle at 30% 30%, rgba(255,226,184,1), rgba(255,226,184,0) 70%)', opacity: flash, mixBlendMode: 'screen'}} />
+    </AbsoluteFill>
+  );
+};
+
 export const Film: React.FC = () => (
   <AbsoluteFill style={{background: '#2A201B'}}>
     {(Object.keys(SHOTS) as ShotKey[]).map((k) => {
@@ -32,7 +48,11 @@ export const Film: React.FC = () => (
       return (
         <Sequence key={k} from={from} durationInFrames={Math.round(s.to * FPS) - from} name={k}>
           <AbsoluteFill style={{background: BG[k] ?? '#2A201B'}}>
-            <Comp />
+            {k === 'room' ? <Comp /> : (
+              <CutPunch strength={k === 'micro' || k === 'reveal' ? 1.4 : 1}>
+                <Comp />
+              </CutPunch>
+            )}
           </AbsoluteFill>
         </Sequence>
       );

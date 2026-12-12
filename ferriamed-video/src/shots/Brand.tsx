@@ -12,18 +12,70 @@ import {useGlobalTime} from './util';
 
 const BRIGHT_BG = `radial-gradient(circle at 50% 45%, #F4E6DA 0%, ${C.beige} 40%, ${C.champagne} 100%)`;
 
+/* ---------- clinic backdrop for the diagnosis ---------- */
+const Box: React.FC<{p: [number, number, number]; s: [number, number, number]; c: string; e?: string; r?: number}> = ({p, s, c, e, r = 0.6}) => (
+  <mesh position={p} castShadow receiveShadow>
+    <boxGeometry args={s} />
+    <meshStandardMaterial color={c} roughness={r} emissive={e ?? '#000'} emissiveIntensity={e ? 0.9 : 0} />
+  </mesh>
+);
+const Clinic: React.FC<{y: number}> = ({y}) => (
+  <group position-y={y}>
+    {/* floor + walls */}
+    <Box p={[0, -0.05, 0]} s={[16, 0.1, 14]} c="#EDE6DE" r={0.35} />
+    <Box p={[0, 3.5, -4.2]} s={[16, 7.2, 0.2]} c="#F6F2EC" r={0.9} />
+    <Box p={[-6.2, 3.5, 0]} s={[0.2, 7.2, 14]} c="#F1ECE5" r={0.9} />
+    <Box p={[6.2, 3.5, 0]} s={[0.2, 7.2, 14]} c="#F1ECE5" r={0.9} />
+    {/* teal wall band + skirting */}
+    <Box p={[0, 1.0, -4.08]} s={[16, 2.0, 0.04]} c={C.teal} r={0.7} />
+    <Box p={[0, 2.03, -4.06]} s={[16, 0.05, 0.05]} c="#C9A45C" r={0.3} />
+    {/* wall screens with scalp scans */}
+    {[-3.2, 3.2].map((x) => (
+      <group key={x} position={[x, 3.6, -4.05]}>
+        <Box p={[0, 0, 0]} s={[2.4, 1.5, 0.08]} c="#1C2B30" />
+        <Box p={[0, 0, 0.05]} s={[2.2, 1.3, 0.02]} c="#0E3B47" e="#0B5C70" />
+        {[0, 1, 2, 3].map((i) => (
+          <Box key={i} p={[-0.7 + i * 0.45, -0.35 + 0.12 * ((i * 7) % 5), 0.08]} s={[0.22, 0.3 + 0.18 * ((i * 7) % 5), 0.01]} c="#7FD3E0" e="#7FD3E0" />
+        ))}
+      </group>
+    ))}
+    {/* red-cross-free medical sign: teal plus */}
+    <group position={[0, 5.6, -4.05]}>
+      <Box p={[0, 0, 0]} s={[0.9, 0.28, 0.06]} c={C.tealLight} e={C.tealLight} />
+      <Box p={[0, 0, 0]} s={[0.28, 0.9, 0.06]} c={C.tealLight} e={C.tealLight} />
+    </group>
+    {/* exam bed */}
+    <group position={[-3.6, 0, -2.6]}>
+      <Box p={[0, 0.85, 0]} s={[3.0, 0.22, 1.0]} c="#E9F1F2" r={0.5} />
+      <Box p={[-1.3, 1.15, 0]} s={[0.5, 0.4, 0.9]} c="#FFFFFF" r={0.5} />
+      <Box p={[0, 0.42, 0]} s={[0.25, 0.8, 0.25]} c="#B8C2C4" r={0.3} />
+      <Box p={[0, 0.05, 0]} s={[1.6, 0.1, 0.7]} c="#B8C2C4" r={0.3} />
+    </group>
+    {/* cabinet + lamp */}
+    <group position={[3.8, 0, -3.3]}>
+      <Box p={[0, 0.9, 0]} s={[2.4, 1.8, 0.9]} c="#FFFFFF" r={0.5} />
+      {[-0.6, 0, 0.6].map((x) => <Box key={x} p={[x, 1.2, 0.46]} s={[0.04, 0.4, 0.02]} c="#C9A45C" r={0.3} />)}
+      <Box p={[0, 1.83, 0]} s={[2.5, 0.06, 1.0]} c="#E5CBB5" r={0.3} />
+    </group>
+    {/* ceiling light panels */}
+    {[-2.5, 2.5].map((x) => <Box key={x} p={[x, 7.0, -1]} s={[2.2, 0.05, 1.0]} c="#FFFFFF" e="#FFF6E8" />)}
+  </group>
+);
+
 /* ---------- 08 — diagnosis: scalp map ---------- */
-const S = 7;
+const S = 2.4;
 const HEAD_Y = 0.2;
+const K = S / 7;
+const BODY_Y = HEAD_Y - 1.66 * S;
 const onScalp = (theta: number, phi: number, lift = 1.02): [number, number, number] => [
   Math.sin(theta) * Math.sin(phi) * 0.132 * 0.93 * S * lift,
   Math.cos(theta) * 0.132 * 1.1 * S * lift + HEAD_Y,
   Math.sin(theta) * Math.cos(phi) * 0.132 * S * lift,
 ];
 const ZONES = [
-  {name: 'HAIRLINE PATTERN', th: 0.8, ph: 0.0, w: 70, lp: [0.55, 1.75, 1.5] as [number, number, number]},
-  {name: 'HAIR DENSITY', th: 0.2, ph: 0, w: 71, lp: [-0.8, 1.7, -0.3] as [number, number, number]},
-  {name: 'FOLLICLE CONDITION', th: 0.85, ph: 1.4, w: 72, lp: [1.05, 1.3, 0.3] as [number, number, number]},
+  {name: 'HAIRLINE PATTERN', th: 0.55, ph: 0.0, w: 70, lp: [0.55 * K, 1.75 * K + 0.25, 1.5 * K] as [number, number, number]},
+  {name: 'HAIR DENSITY', th: 0.2, ph: 0, w: 71, lp: [-0.8 * K - 0.2, 1.7 * K + 0.35, -0.3 * K] as [number, number, number]},
+  {name: 'FOLLICLE CONDITION', th: 0.6, ph: 1.4, w: 72, lp: [1.05 * K + 0.25, 1.3 * K, 0.3 * K] as [number, number, number]},
 ];
 
 const Bar: React.FC<{label: string; v: number; p: number}> = ({label, v, p}) => (
@@ -39,15 +91,19 @@ export const Diagnosis: React.FC = () => {
   const g = useGlobalTime('diag');
   const {from, to} = SHOTS.diag;
   const lt = g - from;
-  const orbit = -0.9 + lt * 0.35;
-  const pos: [number, number, number] = [Math.sin(orbit) * 4.4, mix(11, 9.6, prog(g, from, to)), Math.cos(orbit) * 4.4];
+  const orbit = -0.5 + lt * 0.22;
+  const k = prog(g, from, to, (x) => x * x * (3 - 2 * x));
+  const rad = mix(10.5, 9.6, k);
+  const pos: [number, number, number] = [Math.sin(orbit) * rad, mix(-0.2, 2.2, k), Math.cos(orbit) * rad];
+  const tgt: [number, number, number] = [0, mix(-1.7, -1.2, k), 0];
   const dots = useMemo(() => {
     const out: {p: [number, number, number]; d: number}[] = [];
     for (let i = 0; i < 260; i++) {
-      const th = Math.acos(1 - (i / 260) * 0.9);
+      const th = Math.acos(1 - (i / 260) * 0.5);
       const ph = i * 2.39996;
       const crown = Math.exp(-((th - 0.15) ** 2) / 0.05);
       const front = Math.exp(-((th - 0.75) ** 2) / 0.03) * Math.max(0, Math.cos(ph));
+      if (Math.cos(ph) > 0.2 && th > 0.62) continue;
       out.push({p: onScalp(th, ph, 1.012), d: 1 - 0.75 * Math.max(crown, front)});
     }
     return out;
@@ -57,15 +113,16 @@ export const Diagnosis: React.FC = () => {
   return (
     <AbsoluteFill style={{background: BRIGHT_BG}}>
       <Stage mood="bright">
-        <CameraRig pos={pos} target={[0, 0.1, 0]} fov={30} />
+        <CameraRig pos={pos} target={tgt} fov={30} />
         <group position-y={float(g, 0.04, 0.9)}>
-          <group position-y={HEAD_Y} scale={S}>
-            <Head />
+          <Clinic y={BODY_Y} />
+          <group position-y={BODY_Y} scale={S}>
+            <Character smile={0.2} blink={lt > 1.4 && lt < 1.52 ? 1 : 0} />
           </group>
           {dots.map((d, i) => (
             <mesh key={i} position={d.p} scale={map * (0.6 + 0.4 * d.d)}>
-              <sphereGeometry args={[0.022, 8, 8]} />
-              <meshBasicMaterial color={d.d > 0.6 ? C.teal : '#E0A23A'} toneMapped={false} />
+              <sphereGeometry args={[0.022 * K * 1.3, 8, 8]} />
+              <meshBasicMaterial color={C.tealLight} toneMapped={false} />
             </mesh>
           ))}
           {ZONES.map((z, i) => {
@@ -73,10 +130,10 @@ export const Diagnosis: React.FC = () => {
             return (
               <group key={z.name}>
                 <mesh position={onScalp(z.th, z.ph)} scale={(1 + Math.sin(g * 6 + i) * 0.12) * p}>
-                  <ringGeometry args={[0.14, 0.18, 32]} />
+                  <ringGeometry args={[0.14 * K, 0.18 * K, 32]} />
                   <meshBasicMaterial color={C.tealLight} side={THREE.DoubleSide} toneMapped={false} />
                 </mesh>
-                <Label3D text={z.name} position={z.lp} anchor={onScalp(z.th, z.ph, 1.05)} opacity={p} height={0.15} />
+                <Label3D text={z.name} position={z.lp} anchor={onScalp(z.th, z.ph, 1.05)} opacity={p} height={0.14} />
               </group>
             );
           })}

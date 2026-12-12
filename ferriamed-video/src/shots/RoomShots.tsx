@@ -67,7 +67,6 @@ export const PillowInsert: React.FC = () => {
         <CameraRig pos={pos} target={[hairs[0], hairs[1] + 0.02, hairs[2]]} fov={34} />
         <Room />
         <pointLight position={[hairs[0] + 0.2, hairs[1] + 0.6, hairs[2] + 0.5]} intensity={1.8} distance={1.6} color="#FFE6C8" />
-        <Ping at={wt(10) - 0.15} g={g} position={[hairs[0], hairs[1] + 0.005, hairs[2]]} size={0.2} />
       </Stage>
     </AbsoluteFill>
   );
@@ -88,7 +87,6 @@ export const CombInsert: React.FC = () => {
         <CameraRig pos={pos} target={[comb[0] + 0.03, comb[1] + 0.01, comb[2]]} fov={32} />
         <Room />
         <pointLight position={[comb[0] - 0.2, comb[1] + 0.35, comb[2] + 0.35]} intensity={1.6} distance={1.4} color="#FFE2C0" />
-        <Ping at={wt(12) - 0.2} g={g} position={[comb[0], comb[1] + 0.003, comb[2]]} size={0.17} />
       </Stage>
     </AbsoluteFill>
   );

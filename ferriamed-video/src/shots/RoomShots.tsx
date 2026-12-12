@@ -44,17 +44,18 @@ export const PillowInsert: React.FC = () => {
   const picked = lift > 0;
   const pillow: [number, number, number] = [-1.0, 0.53, -1.82];
   const hairOn: [number, number, number] = [pillow[0] + 0.05, pillow[1] + 0.118, pillow[2] + 0.05];
-  const hand: [number, number, number] = [mix(hairOn[0] + 0.5, hairOn[0] + 0.06, reach), mix(hairOn[1] + 0.25, hairOn[1] + 0.03, reach) + lift * 0.25, mix(hairOn[2] + 0.45, hairOn[2] + 0.03, reach)];
+  const hand: [number, number, number] = [mix(hairOn[0] + 0.45, hairOn[0] + 0.05, reach), hairOn[1] + 0.03 + lift * 0.2, mix(hairOn[2] + 0.1, hairOn[2] + 0.02, reach)];
   const pos = path3(g, [
-    [from, [pillow[0] + 0.22, 1.3, pillow[2] + 0.42]],
-    [to, [pillow[0] + 0.12, 1.08, pillow[2] + 0.3]],
+    [from, [hairOn[0] + 0.02, hairOn[1] + 0.75, hairOn[2] + 0.12]],
+    [to, [hairOn[0] + 0.01, hairOn[1] + 0.55, hairOn[2] + 0.08]],
   ]);
   return (
     <AbsoluteFill>
       <Stage mood="room" keyPos={KEY}>
         <CameraRig pos={pos} target={[hairOn[0], hairOn[1] - 0.02, hairOn[2]]} fov={38} />
         <Room pillowHair={!picked} />
-        <group position={hand} rotation={[0.9, -0.8, 0.2]}>
+        <pointLight position={[hairOn[0] - 0.2, hairOn[1] + 0.5, hairOn[2] + 0.3]} intensity={2.5} distance={1.6} color="#FFE6C8" />
+        <group position={hand} rotation={[0, 0, 1.35]} scale={0.55}>
           <ArmInsert />
           {picked && <LooseHair position={[-0.02, -0.06, 0.02]} rotation={[0, 0, -1.2]} seed={2} />}
         </group>
@@ -77,6 +78,7 @@ export const CombInsert: React.FC = () => {
       <Stage mood="room" keyPos={KEY}>
         <CameraRig pos={pos} target={comb} fov={36} />
         <Room />
+        <pointLight position={[comb[0] + 0.15, comb[1] + 0.35, comb[2] + 0.35]} intensity={2.5} distance={1.5} color="#FFE2C0" />
       </Stage>
     </AbsoluteFill>
   );
@@ -90,21 +92,21 @@ export const MirrorClose: React.FC = () => {
   const rub = Math.sin(g * 9) * 0.06 * touch;
   const head: [number, number, number] = [CHAR_POS[0], 1.62, CHAR_POS[2]];
   const pos = path3(g, [
-    [from, [2.25, 1.66, 0.55]],
-    [wt(18) - 0.1, [2.12, 1.66, 0.38]],
-    [to, [1.98, 1.66, 0.2]],
+    [from, [2.0, 1.72, 1.35]],
+    [wt(18) - 0.1, [1.95, 1.7, 1.15]],
+    [to, [1.9, 1.68, 0.98]],
   ]);
   return (
     <AbsoluteFill>
       <Stage mood="room" keyPos={KEY}>
-        <CameraRig pos={pos} target={head} fov={30} />
+        <CameraRig pos={pos} target={[head[0], head[1] - 0.25, head[2]]} fov={34} />
         <Room />
         <Character
           position={CHAR_POS}
           rotation-y={Math.PI / 2 - 0.15}
-          headPitch={0.08 * touch - 0.03}
+          headPitch={0.12 * touch - 0.03}
           headYaw={-0.05}
-          lArm={[2.55 * touch, -0.15 * touch + rub, 1.55 * touch + 0.15]}
+          lArm={[0.2 * touch, rub * 0, 0.4 * touch + 0.15]}
           worry={0.3 + prog(g, wt(14), wt(18)) * 0.7}
           smile={-0.6 * prog(g, wt(16), wt(18))}
           blink={blinkAt(g, from + 0.3, wt(17))}
@@ -155,8 +157,9 @@ export const CausesRoom: React.FC = () => {
   const pos = path3(g, [
     [from, [0.6, 1.62, 1.6]],
     [from + 0.6, [0.5, 1.5, 2.6]],
-    [wt(61), [0.45, 1.45, 3.3]],
-    [to, [0.4, 1.4, 3.7]],
+    [wt(61) - 0.05, [0.45, 1.48, 3.0]],
+    [wt(61), [-0.6, 1.3, 2.6]],
+    [to, [-0.5, 1.3, 3.4]],
   ]);
   return (
     <AbsoluteFill>

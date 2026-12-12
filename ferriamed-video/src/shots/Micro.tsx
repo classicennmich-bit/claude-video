@@ -10,7 +10,7 @@ import {useGlobalTime} from './util';
 const XS = [-0.9, -0.3, 0.3, 0.9];
 const SUSCEPTIBLE = [false, false, true, true];
 const Z = 0.6;
-const N = 12;
+const N = 8;
 
 /** 06 — inside the scalp: follicle anatomy → DHT → miniaturisation, one continuous camera move. */
 export const Micro: React.FC = () => {
@@ -22,16 +22,20 @@ export const Micro: React.FC = () => {
   const pos = path3(g, [
     [from, [0.05, 2.0, 1.7]],
     [from + 1.1, [0.35, -0.25, 7.6]],
-    [wt(34), [0.3, -0.3, 7.2]],
-    [wt(38), [0.55, -0.2, 6.3]],
-    [wt(48), [0.6, -0.35, 5.6]],
-    [to, [0.62, -0.4, 4.9]],
+    [wt(34) - 0.05, [0.3, -0.3, 7.2]],
+    [wt(34), [1.4, 0.4, 5.6]],
+    [wt(46) - 0.05, [0.9, 0.0, 5.8]],
+    [wt(46), [0.55, -0.45, 4.6]],
+    [to, [0.6, -0.5, 4.2]],
   ]);
   const target = path3(g, [
     [from, [0, 0.2, Z]],
     [from + 1.1, [0.05, -0.65, Z]],
-    [wt(38), [0.45, -0.55, Z]],
-    [to, [0.55, -0.55, Z]],
+    [wt(34) - 0.05, [0.05, -0.65, Z]],
+    [wt(34), [0.6, -0.3, Z]],
+    [wt(46) - 0.05, [0.55, -0.4, Z]],
+    [wt(46), [0.6, -0.6, Z]],
+    [to, [0.6, -0.6, Z]],
   ]);
   const l = (a: number, b: number) => prog(g, a, a + 0.25, snap) * (1 - prog(g, b, b + 0.25));
   return (
@@ -60,7 +64,7 @@ export const Micro: React.FC = () => {
                 key={i}
                 position={[fx + Math.cos(a) * rad, y + float(g, 0.03, 2, i), Z + 0.18 + Math.abs(Math.sin(a)) * rad * 0.35]}
                 rotation={[g + i, g * 0.8 + i * 2, 0]}
-                scale={prog(g, wt(40) - 0.4 + i * 0.03, wt(40) + i * 0.03, snap) * 1.15}
+                scale={prog(g, wt(40) - 0.4 + i * 0.03, wt(40) + i * 0.03, snap) * 1.0}
               />
             );
           })}

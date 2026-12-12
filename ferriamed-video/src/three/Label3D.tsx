@@ -19,7 +19,7 @@ export const Label3D: React.FC<{
   const {tex, aspect} = useMemo(() => {
     const cv = document.createElement('canvas');
     const ctx = cv.getContext('2d')!;
-    const fs = 64;
+    const fs = 120;
     ctx.font = `${weight} ${fs}px ${font}`;
     const spaced = text.split('').join(' ');
     const tw = ctx.measureText(spaced).width;

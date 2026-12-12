@@ -5,7 +5,6 @@ import {Diagnosis, Journey, Reveal} from './shots/Brand';
 import {Micro} from './shots/Micro';
 import {CausesRoom, CombInsert, MirrorClose, PillowInsert, RoomOpen, ScalpDive} from './shots/RoomShots';
 import {C, FPS, SHOTS, ShotKey, VO_OFFSET} from './theme';
-import {Captions} from './ui/Captions';
 import {CauseChips} from './ui/CauseChips';
 
 const COMP: Record<ShotKey, React.FC> = {
@@ -61,7 +60,6 @@ export const Film: React.FC = () => (
       <CauseChips />
     </Sequence>
     <AbsoluteFill style={{background: 'radial-gradient(circle at 50% 50%, transparent 58%, rgba(20,14,10,0.35) 100%)', pointerEvents: 'none'}} />
-    <Captions />
     <Sequence from={Math.round(VO_OFFSET * FPS)} name="voice-over">
       <Audio src={staticFile('audio/vo.wav')} />
     </Sequence>

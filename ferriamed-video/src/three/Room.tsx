@@ -44,7 +44,7 @@ export const Comb: React.FC<JSX.IntrinsicElements['group'] & {hairs?: number}> =
         const pts = Array.from({length: 6}).map(
           (_, k) => new THREE.Vector3(-0.12 + k * 0.05 + Math.sin(i * 3 + k) * 0.01, 0.022 + Math.sin(k * 1.7 + i) * 0.008, -0.02 + i * 0.012 + Math.cos(k + i * 2) * 0.03),
         );
-        return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0016, 5, false);
+        return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.003, 5, false);
       }),
     [hairs],
   );
@@ -69,10 +69,10 @@ export const Comb: React.FC<JSX.IntrinsicElements['group'] & {hairs?: number}> =
   );
 };
 
-export const LooseHair: React.FC<JSX.IntrinsicElements['mesh'] & {seed?: number; len?: number}> = ({seed = 1, len = 0.24, ...m}) => {
+export const LooseHair: React.FC<JSX.IntrinsicElements['mesh'] & {seed?: number; len?: number}> = ({seed = 1, len = 0.3, ...m}) => {
   const geo = useMemo(() => {
     const pts = Array.from({length: 7}).map((_, k) => new THREE.Vector3((k / 6) * len, 0, Math.sin(k * 1.3 + seed) * len * 0.12));
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0035, 6, false);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.005, 6, false);
   }, [seed, len]);
   return (
     <mesh geometry={geo} {...m}>

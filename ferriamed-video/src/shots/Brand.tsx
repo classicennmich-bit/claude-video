@@ -81,11 +81,6 @@ export const Diagnosis: React.FC = () => {
           })}
         </group>
       </Stage>
-      <div style={{position: 'absolute', left: 90, right: 90, bottom: 150, padding: 34, borderRadius: 28, background: 'rgba(255,255,255,0.5)', opacity: cards, transform: `translateY(${(1 - cards) * 40}px)`}}>
-        <Bar label="HAIR DENSITY" v={0.58} p={prog(g, wt(71) + 0.1, wt(73), snap)} />
-        <Bar label="FOLLICLE CONDITION" v={0.46} p={prog(g, wt(72), wt(74), snap)} />
-        <Bar label="HAIRLINE PATTERN" v={0.7} p={prog(g, wt(73), wt(74) + 0.3, snap)} />
-      </div>
       <div dir="rtl" style={{position: 'absolute', bottom: 95, width: '100%', textAlign: 'center', fontFamily: FONT_AR, fontSize: 28, color: C.charcoal, opacity: 0.7 * cards}}>
         رسومات توضيحية — ليست بيانات مريض
       </div>

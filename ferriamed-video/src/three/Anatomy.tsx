@@ -114,16 +114,14 @@ export const SkinBlock: React.FC<{width?: number; zDepth?: number} & JSX.Intrins
 /** DHT molecule — stylised steroid-like cluster of 4 linked rings. */
 export const DHTMolecule: React.FC<JSX.IntrinsicElements['group'] & {glow?: number}> = ({glow = 0.3, ...g}) => (
   <group {...g}>
-    {[
-      [0, 0],
-      [0.07, 0.04],
-      [0.14, 0],
-      [0.2, 0.05],
-    ].map(([x, y], i) => (
-      <mesh key={i} position={[x - 0.1, y, 0]}>
-        <torusGeometry args={[0.035, 0.012, 10, 6]} />
-        <meshStandardMaterial color={C.dht} emissive={C.dht} emissiveIntensity={glow} roughness={0.35} />
-      </mesh>
-    ))}
+    {/* clean glowing particle: bright core + soft additive halo */}
+    <mesh>
+      <sphereGeometry args={[0.035, 24, 24]} />
+      <meshStandardMaterial color={C.dht} emissive={C.dht} emissiveIntensity={0.6 + glow} roughness={0.3} />
+    </mesh>
+    <mesh scale={1.6}>
+      <sphereGeometry args={[0.035, 16, 16]} />
+      <meshBasicMaterial color={C.dht} transparent opacity={0.12} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </mesh>
   </group>
 );

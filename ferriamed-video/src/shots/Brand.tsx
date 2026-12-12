@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {float, mix, path3, pop, prog, snap} from '../anim';
 import {DHTMolecule, Follicle} from '../three/Anatomy';
 import {Character, Head} from '../three/Character';
+import {Room} from '../three/Room';
 import {Label3D} from '../three/Label3D';
 import {CameraRig, ShadowFloor, Stage} from '../three/Stage';
 import {C, FONT, FONT_AR, SHOTS, wt} from '../theme';
@@ -159,57 +160,75 @@ export const Journey: React.FC = () => {
   );
 };
 
-/* ---------- 10 — brand reveal ---------- */
+/* ---------- 10 — brand reveal + CTA ---------- */
 const TAG = [87, 88, 89, 90];
+const ChatIcon: React.FC = () => (
+  <svg width={52} height={52} viewBox="0 0 52 52">
+    <path d="M26 6C14.4 6 5 14.3 5 24.6c0 5.6 2.8 10.6 7.2 14L10.5 47l9-4.6c2 .5 4.2.8 6.5.8 11.6 0 21-8.3 21-18.6S37.6 6 26 6z" fill="none" stroke="#fff" strokeWidth={3.5} strokeLinejoin="round" />
+    <circle cx={17} cy={25} r={2.6} fill="#fff" />
+    <circle cx={26} cy={25} r={2.6} fill="#fff" />
+    <circle cx={35} cy={25} r={2.6} fill="#fff" />
+  </svg>
+);
+
 export const Reveal: React.FC = () => {
   const g = useGlobalTime('reveal');
   const {from} = SHOTS.reveal;
   const open = prog(g, from, from + 0.45, snap);
-  const gather = prog(g, from + 0.1, from + 1.0, snap);
-  const logo = prog(g, from + 0.5, from + 1.4, snap);
-  const cta = prog(g, wt(90) + 0.9, wt(90) + 1.3, pop);
-  const items: {from: [number, number, number]; k: 'f' | 'd' | 'disc'}[] = [
-    {from: [-2.2, 2.6, 0], k: 'f'},
-    {from: [2.3, 2.2, -0.5], k: 'd'},
-    {from: [-2.0, -2.4, 0.4], k: 'disc'},
-    {from: [2.1, -2.6, 0], k: 'd'},
-  ];
+  const logo = prog(g, from + 0.35, from + 1.25, snap);
+  const shine = prog(g, from + 1.2, from + 2.1);
+  const charIn = prog(g, from + 0.2, from + 1.0, snap);
+  const cta = prog(g, wt(90) + 0.6, wt(90) + 1.0, pop);
+  const pulse = cta >= 1 ? 1 + Math.max(0, Math.sin((g - wt(90) - 1.0) * 5)) * 0.035 : 1;
+  const wave = prog(g, wt(90) + 0.3, wt(90) + 0.8, snap);
   return (
     <AbsoluteFill style={{background: C.teal}}>
-      <AbsoluteFill style={{background: `radial-gradient(circle at 50% 42%, #F6E9DE 0%, ${C.beige} 35%, ${C.champagne} 100%)`, clipPath: `circle(${open * 140}% at 50% 45%)`}}>
-        <Stage mood="bright">
-          <CameraRig pos={[0, 0, 7]} target={[0, 0, 0]} fov={35} />
-          {items.map((it, i) => (
-            <group key={i} position={[mix(it.from[0], 0, gather), mix(it.from[1], 1.0, gather), mix(it.from[2], 0, gather)]} scale={mix(1, 0.05, gather) * (1 - prog(g, from + 0.9, from + 1.1))} rotation={[g + i, g * 1.4, 0]}>
-              {it.k === 'f' && <Follicle size={0.8} scale={0.8} />}
-              {it.k === 'd' && <DHTMolecule scale={3} glow={0.2} />}
-              {it.k === 'disc' && (
-                <mesh>
-                  <cylinderGeometry args={[0.3, 0.34, 0.08, 40]} />
-                  <meshStandardMaterial color={C.teal} roughness={0.5} />
-                </mesh>
-              )}
-            </group>
-          ))}
-        </Stage>
-        <div style={{position: 'absolute', top: 400, width: '100%', display: 'flex', justifyContent: 'center'}}>
-          <div style={{clipPath: `inset(${(1 - logo) * 100}% 0 0 0)`, transform: `translateY(${(1 - logo) * 50}px) scale(${0.94 + 0.06 * logo})`, filter: 'drop-shadow(0 10px 30px rgba(36,35,35,0.18))'}}>
-            <Img src={staticFile('brand/ferriamed-logo.png')} style={{width: 560, display: 'block'}} />
+      <AbsoluteFill style={{clipPath: `circle(${open * 140}% at 50% 45%)`}}>
+        {/* the luxe bedroom, softly out of focus, behind the brand */}
+        <AbsoluteFill style={{filter: 'blur(16px) saturate(0.9)', transform: 'scale(1.08)'}}>
+          <Stage mood="room" keyPos={[-7, 4.2, 0.4]}>
+            <CameraRig pos={[mix(-0.2, 0.1, prog(g, from, from + 5, (x) => x)), 1.6, 3.2]} target={[-0.6, 1.3, -1.6]} fov={44} />
+            <Room />
+          </Stage>
+        </AbsoluteFill>
+        <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(243,230,218,0.86) 0%, rgba(229,203,181,0.72) 55%, rgba(201,164,135,0.55) 100%)`}} />
+        {/* the same man, smiling, closes the story */}
+        <AbsoluteFill style={{transform: `translateY(${(1 - charIn) * 220}px)`, opacity: charIn}}>
+          <Stage mood="bright" keyPos={[-3, 6, 6]}>
+            <CameraRig pos={[0, 1.1, 5.4]} target={[0, 1.55, 0]} fov={34} />
+            <Character position={[0, -0.95, 0]} rotation-y={-0.12} smile={0.9} headYaw={0.05} headPitch={-0.04} rArm={[1.1 * wave, -0.9 * wave + Math.sin(g * 9) * 0.1 * wave, 0.5 * wave + 0.15]} blink={g > from + 2.6 && g < from + 2.72 ? 1 : 0} />
+          </Stage>
+        </AbsoluteFill>
+        {/* logo reveal with a soft gold shine */}
+        <div style={{position: 'absolute', top: 170, width: '100%', display: 'flex', justifyContent: 'center'}}>
+          <div style={{position: 'relative', clipPath: `inset(${(1 - logo) * 100}% 0 0 0)`, transform: `translateY(${(1 - logo) * 50}px) scale(${0.94 + 0.06 * logo})`, filter: 'drop-shadow(0 12px 30px rgba(36,35,35,0.25))'}}>
+            <Img src={staticFile('brand/ferriamed-logo.png')} style={{width: 400, display: 'block'}} />
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                WebkitMaskImage: `url(${staticFile('brand/ferriamed-logo.png')})`,
+                WebkitMaskSize: '100% 100%',
+                background: `linear-gradient(110deg, transparent ${shine * 140 - 40}%, rgba(255,236,190,0.95) ${shine * 140 - 25}%, transparent ${shine * 140 - 10}%)`,
+              }}
+            />
           </div>
         </div>
-        <div dir="rtl" style={{position: 'absolute', top: 1300, width: '100%', textAlign: 'center', fontFamily: FONT_AR, fontSize: 74, color: C.charcoal}}>
+        <div dir="rtl" style={{position: 'absolute', top: 760, width: '100%', textAlign: 'center', fontFamily: FONT_AR, fontSize: 66, color: C.charcoal}}>
           {['رحلة', 'شعرك', 'تبدأ', 'بالفهم'].map((w, i) => {
             const p = prog(g, wt(TAG[i]) - 0.05, wt(TAG[i]) + 0.2, pop);
             const key = i === 3;
             return (
-              <span key={w} style={{display: 'inline-block', margin: '0 8px', padding: key ? '4px 18px 0' : 0, borderRadius: 12, background: key ? C.teal : undefined, color: key ? C.white : C.charcoal, fontWeight: key ? 800 : 700, opacity: Math.min(1, p * 1.4), transform: `translateY(${(1 - p) * 30}px)`}}>
+              <span key={w} style={{display: 'inline-block', margin: '0 8px', color: key ? C.teal : C.charcoal, fontWeight: key ? 800 : 700, opacity: Math.min(1, p * 1.4), transform: `translateY(${(1 - p) * 30}px)`}}>
                 {w}
               </span>
             );
           })}
         </div>
-        <div style={{position: 'absolute', top: 1500, width: '100%', display: 'flex', justifyContent: 'center', opacity: Math.min(1, cta * 1.3), transform: `scale(${0.6 + 0.4 * cta})`}}>
-          <div dir="rtl" style={{fontFamily: FONT_AR, background: C.teal, color: C.white, fontSize: 48, fontWeight: 800, padding: '24px 70px 18px', borderRadius: 60, boxShadow: '0 12px 34px rgba(7,86,106,0.35)'}}>
+        {/* CTA */}
+        <div style={{position: 'absolute', bottom: 150, width: '100%', display: 'flex', justifyContent: 'center', opacity: Math.min(1, cta * 1.3), transform: `translateY(${(1 - cta) * 60}px) scale(${(0.7 + 0.3 * cta) * pulse})`}}>
+          <div dir="rtl" style={{display: 'flex', alignItems: 'center', gap: 22, fontFamily: FONT_AR, background: `linear-gradient(135deg, ${C.tealLight}, ${C.teal})`, color: C.white, fontSize: 54, fontWeight: 800, padding: '30px 64px 24px', borderRadius: 80, boxShadow: '0 18px 44px rgba(7,86,106,0.45), inset 0 2px 0 rgba(255,255,255,0.25)', border: '2px solid rgba(201,164,92,0.8)'}}>
+            <ChatIcon />
             احجز استشارتك الآن
           </div>
         </div>

@@ -39,12 +39,12 @@ export const RoomOpen: React.FC = () => {
 export const PillowInsert: React.FC = () => {
   const g = useGlobalTime('pillow');
   const {from, to} = SHOTS.pillow;
-  const reach = prog(g, wt(8), wt(9) + 0.1, snap);
+  const reach = prog(g, wt(9), wt(10), snap);
   const lift = prog(g, wt(10), to, snap);
   const picked = lift > 0;
   const pillow: [number, number, number] = [-1.0, 0.53, -1.82];
   const hairOn: [number, number, number] = [pillow[0] + 0.05, pillow[1] + 0.118, pillow[2] + 0.05];
-  const hand: [number, number, number] = [mix(hairOn[0] + 0.45, hairOn[0] + 0.05, reach), hairOn[1] + 0.03 + lift * 0.2, mix(hairOn[2] + 0.1, hairOn[2] + 0.02, reach)];
+  const hand: [number, number, number] = [mix(hairOn[0] + 0.55, hairOn[0] + 0.3, reach), hairOn[1] + 0.03 + lift * 0.2, mix(hairOn[2] + 0.1, hairOn[2] + 0.02, reach)];
   const pos = path3(g, [
     [from, [hairOn[0] + 0.02, hairOn[1] + 0.75, hairOn[2] + 0.12]],
     [to, [hairOn[0] + 0.01, hairOn[1] + 0.55, hairOn[2] + 0.08]],

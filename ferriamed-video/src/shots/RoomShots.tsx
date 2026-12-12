@@ -35,50 +35,60 @@ export const RoomOpen: React.FC = () => {
   );
 };
 
-/** 02 — insert: a hair on the pillow, his hand picks it up. */
+/** Teal attention ping: a ring that expands on a surface and fades. */
+const Ping: React.FC<{at: number; g: number; position: [number, number, number]; size?: number}> = ({at, g, position, size = 0.2}) => {
+  const p = prog(g, at, at + 0.9);
+  const p2 = prog(g, at + 0.25, at + 1.15);
+  return (
+    <group position={position} rotation-x={-Math.PI / 2}>
+      {[p, p2].map((q, i) => (
+        <mesh key={i} scale={0.4 + q * 1.1}>
+          <ringGeometry args={[size * 0.92, size, 64]} />
+          <meshBasicMaterial color={C.tealLight} transparent opacity={(q > 0 ? 1 - q : 0) * 0.95} toneMapped={false} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+/** 02 — insert: hairs left on the pillow, headboard behind; a ping marks them. */
 export const PillowInsert: React.FC = () => {
   const g = useGlobalTime('pillow');
   const {from, to} = SHOTS.pillow;
-  const reach = prog(g, wt(9), wt(10), snap);
-  const lift = prog(g, wt(10), to, snap);
-  const picked = lift > 0;
   const pillow: [number, number, number] = [-1.0, 0.53, -1.82];
-  const hairOn: [number, number, number] = [pillow[0] + 0.05, pillow[1] + 0.118, pillow[2] + 0.05];
-  const hand: [number, number, number] = [mix(hairOn[0] + 0.55, hairOn[0] + 0.3, reach), hairOn[1] + 0.03 + lift * 0.2, mix(hairOn[2] + 0.1, hairOn[2] + 0.02, reach)];
+  const hairs: [number, number, number] = [pillow[0] - 0.04, pillow[1] + 0.115, pillow[2]];
   const pos = path3(g, [
-    [from, [hairOn[0] + 0.02, hairOn[1] + 0.75, hairOn[2] + 0.12]],
-    [to, [hairOn[0] + 0.01, hairOn[1] + 0.55, hairOn[2] + 0.08]],
+    [from, [hairs[0] + 0.62, hairs[1] + 0.55, hairs[2] + 0.85]],
+    [to, [hairs[0] + 0.3, hairs[1] + 0.32, hairs[2] + 0.45]],
   ]);
   return (
     <AbsoluteFill>
       <Stage mood="room" keyPos={KEY}>
-        <CameraRig pos={pos} target={[hairOn[0], hairOn[1] - 0.02, hairOn[2]]} fov={38} />
-        <Room pillowHair={!picked} />
-        <pointLight position={[hairOn[0] - 0.2, hairOn[1] + 0.5, hairOn[2] + 0.3]} intensity={2.5} distance={1.6} color="#FFE6C8" />
-        <group position={hand} rotation={[0, 0, 1.35]} scale={0.55}>
-          <ArmInsert />
-          {picked && <LooseHair position={[-0.02, -0.06, 0.02]} rotation={[0, 0, -1.2]} seed={2} />}
-        </group>
+        <CameraRig pos={pos} target={[hairs[0], hairs[1] + 0.02, hairs[2]]} fov={34} />
+        <Room />
+        <pointLight position={[hairs[0] + 0.2, hairs[1] + 0.6, hairs[2] + 0.5]} intensity={1.8} distance={1.6} color="#FFE6C8" />
+        <Ping at={wt(10) - 0.15} g={g} position={[hairs[0], hairs[1] + 0.005, hairs[2]]} size={0.2} />
       </Stage>
     </AbsoluteFill>
   );
 };
 
-/** 03 — insert: the comb on the nightstand, hairs caught in it. */
+/** 03 — macro: the comb on the marble nightstand, the lamp glowing behind; a ping marks the caught hairs. */
 export const CombInsert: React.FC = () => {
   const g = useGlobalTime('comb');
   const {from, to} = SHOTS.comb;
-  const comb: [number, number, number] = [0.07, 0.51, -1.79];
+  const comb: [number, number, number] = [0.07, 0.535, -1.79];
   const pos = path3(g, [
-    [from, [comb[0] + 0.5, 0.9, comb[2] + 0.6]],
-    [to, [comb[0] - 0.15, 0.82, comb[2] + 0.58]],
+    [from, [comb[0] - 0.42, comb[1] + 0.2, comb[2] + 0.5]],
+    [to, [comb[0] - 0.22, comb[1] + 0.14, comb[2] + 0.36]],
   ], (x) => x);
   return (
     <AbsoluteFill>
       <Stage mood="room" keyPos={KEY}>
-        <CameraRig pos={pos} target={comb} fov={36} />
+        <CameraRig pos={pos} target={[comb[0] + 0.03, comb[1] + 0.01, comb[2]]} fov={32} />
         <Room />
-        <pointLight position={[comb[0] + 0.15, comb[1] + 0.35, comb[2] + 0.35]} intensity={2.5} distance={1.5} color="#FFE2C0" />
+        <pointLight position={[comb[0] - 0.2, comb[1] + 0.35, comb[2] + 0.35]} intensity={1.6} distance={1.4} color="#FFE2C0" />
+        <Ping at={wt(12) - 0.2} g={g} position={[comb[0], comb[1] + 0.003, comb[2]]} size={0.17} />
       </Stage>
     </AbsoluteFill>
   );

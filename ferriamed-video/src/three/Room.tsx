@@ -44,7 +44,7 @@ export const Comb: React.FC<JSX.IntrinsicElements['group'] & {hairs?: number}> =
         const pts = Array.from({length: 6}).map(
           (_, k) => new THREE.Vector3(-0.12 + k * 0.05 + Math.sin(i * 3 + k) * 0.01, 0.022 + Math.sin(k * 1.7 + i) * 0.008, -0.02 + i * 0.012 + Math.cos(k + i * 2) * 0.03),
         );
-        return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.003, 5, false);
+        return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0019, 5, false);
       }),
     [hairs],
   );
@@ -72,7 +72,7 @@ export const Comb: React.FC<JSX.IntrinsicElements['group'] & {hairs?: number}> =
 export const LooseHair: React.FC<JSX.IntrinsicElements['mesh'] & {seed?: number; len?: number}> = ({seed = 1, len = 0.3, ...m}) => {
   const geo = useMemo(() => {
     const pts = Array.from({length: 7}).map((_, k) => new THREE.Vector3((k / 6) * len, 0, Math.sin(k * 1.3 + seed) * len * 0.12));
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.005, 6, false);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.0028, 6, false);
   }, [seed, len]);
   return (
     <mesh geometry={geo} {...m}>
@@ -313,7 +313,13 @@ export const Room: React.FC<{lamp?: number; pillowHair?: boolean}> = ({lamp = 1,
         <sphereGeometry args={[0.38, 32, 24]} />
         <meshStandardMaterial color="#FFFFFF" roughness={0.9} />
       </mesh>
-      {pillowHair && <LooseHair position={[-0.05, 0.118, 0.05]} rotation-y={0.4} seed={2} />}
+      {pillowHair && (
+        <>
+          <LooseHair position={[-0.05, 0.118, 0.05]} rotation-y={0.4} seed={2} />
+          <LooseHair position={[-0.12, 0.112, -0.02]} rotation-y={-0.5} seed={5} len={0.22} />
+          <LooseHair position={[0.06, 0.115, -0.04]} rotation-y={1.9} seed={7} len={0.18} />
+        </>
+      )}
     </group>
     {/* bench at the foot of the bed */}
     <group position={[-1.0, 0, -0.2]}>

@@ -1,0 +1,78 @@
+{
+ "hero": {
+  "w": 380,
+  "h": 1012
+ },
+ "front": {
+  "w": 206,
+  "h": 570
+ },
+ "threequarter": {
+  "w": 190,
+  "h": 570
+ },
+ "side": {
+  "w": 146,
+  "h": 570
+ },
+ "back": {
+  "w": 190,
+  "h": 570
+ },
+ "bust_neutral": {
+  "w": 170,
+  "h": 203
+ },
+ "bust_determined": {
+  "w": 170,
+  "h": 203
+ },
+ "bust_smile": {
+  "w": 170,
+  "h": 203
+ },
+ "bust_grimace": {
+  "w": 170,
+  "h": 203
+ },
+ "bust_surprised": {
+  "w": 166,
+  "h": 203
+ },
+ "bust_laugh": {
+  "w": 170,
+  "h": 211
+ },
+ "bust_thinking": {
+  "w": 170,
+  "h": 213
+ },
+ "bust_calm": {
+  "w": 170,
+  "h": 212
+ },
+ "bust_worried": {
+  "w": 170,
+  "h": 212
+ },
+ "bust_softsmile": {
+  "w": 166,
+  "h": 213
+ },
+ "hand_watch": {
+  "w": 90,
+  "h": 176
+ },
+ "tasbih": {
+  "w": 74,
+  "h": 166
+ },
+ "pen": {
+  "w": 38,
+  "h": 163
+ },
+ "wallet": {
+  "w": 76,
+  "h": 126
+ }
+}

@@ -1,7 +1,8 @@
 import React from 'react';
 import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {prog, snap} from './anim';
-import {Diagnosis, Journey, Reveal} from './shots/Brand';
+import {Reveal} from './shots/Brand';
+import {ClinicDiagnosis, ClinicPlan} from './shots/Clinic';
 import {Micro} from './shots/Micro';
 import {CausesRoom, CombInsert, MirrorClose, PillowInsert, RoomOpen, ScalpDive} from './shots/RoomShots';
 import {C, FPS, SHOTS, ShotKey, VO_OFFSET} from './theme';
@@ -15,8 +16,8 @@ const COMP: Record<ShotKey, React.FC> = {
   dive: ScalpDive,
   micro: Micro,
   causes: CausesRoom,
-  diag: Diagnosis,
-  journey: Journey,
+  diag: ClinicDiagnosis,
+  journey: ClinicPlan,
   reveal: Reveal,
 };
 const BG: Partial<Record<ShotKey, string>> = {

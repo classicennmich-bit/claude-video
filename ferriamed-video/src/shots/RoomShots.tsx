@@ -5,7 +5,7 @@ import {ArmInsert, Character} from '../three/Character';
 import {LooseHair, Room} from '../three/Room';
 import {CameraRig, Stage} from '../three/Stage';
 import {C, SHOTS, wt} from '../theme';
-import {useGlobalTime} from './util';
+import {talkAt, useGlobalTime} from './util';
 
 const CHAR_POS: [number, number, number] = [1.2, 0, -0.2];
 const FACING = Math.PI / 2 - 0.35; // looking at the mirror, three-quarter to camera
@@ -161,29 +161,35 @@ export const ScalpDive: React.FC = () => {
 export const CausesRoom: React.FC = () => {
   const g = useGlobalTime('causes');
   const {from, to} = SHOTS.causes;
-  const think = prog(g, wt(56) - 0.1, wt(57) + 0.2, snap);
+  // He talks to camera: medium close-up, then a slightly wider cut when the causes list starts.
   const pos = path3(g, [
-    [from, [0.6, 1.62, 1.6]],
-    [from + 0.6, [0.5, 1.5, 2.6]],
-    [wt(61) - 0.05, [0.45, 1.48, 3.0]],
-    [wt(61), [-0.6, 1.3, 2.6]],
-    [to, [-0.5, 1.3, 3.4]],
+    [from, [0.55, 1.62, 1.75]],
+    [wt(61) - 0.05, [0.45, 1.6, 1.5]],
+    [wt(61), [-0.25, 1.45, 2.55]],
+    [to, [-0.15, 1.42, 2.3]],
   ]);
+  const tgt: [number, number, number] = g < wt(61) ? [0.32, 1.66, 0.2] : [0.3, 1.45, 0.2];
+  // one open-hand beat per cause, alternating hands
+  const beat = (i: number) => prog(g, wt(62 + i) - 0.25, wt(62 + i) + 0.05, snap) * (1 - prog(g, wt(62 + i) + 0.35, wt(62 + i) + 0.7));
+  const r = Math.max(beat(0), beat(2)) + 0.6 * prog(g, wt(55), wt(55) + 0.3, snap) * (1 - prog(g, wt(57), wt(58)));
+  const l = Math.max(beat(1), beat(3));
   return (
     <AbsoluteFill>
       <Stage mood="room" keyPos={KEY}>
-        <CameraRig pos={pos} target={[0.3, 1.25 + float(g, 0.01, 0.8), 0.2]} fov={38} />
+        <CameraRig pos={pos} target={tgt} fov={34} />
         <Room />
         <Character
           position={[0.3, 0, 0.2]}
-          rotation-y={-0.15}
-          headYaw={-0.1 + float(g, 0.05, 1.2)}
-          headPitch={-0.06 * think}
-          headRoll={0.08 * think}
-          rArm={[1.25 * think, -0.25 * think, 2.2 * think + 0.15]}
-          worry={mix(0.9, 0.2, prog(g, wt(61), wt(62)))}
-          smile={mix(-0.3, 0.2, prog(g, wt(62), wt(65)))}
-          blink={blinkAt(g, from + 0.4, wt(60) + 0.2, wt(64))}
+          rotation-y={0.12}
+          headYaw={0.05 + float(g, 0.04, 1.3)}
+          headPitch={0.02 + Math.sin(g * 5.3) * 0.025 * talkAt(g)}
+          headRoll={float(g, 0.03, 0.9)}
+          rArm={[0.45 * r, -0.05 * r, 1.25 * r + 0.15]}
+          lArm={[0.45 * l, -0.05 * l, 1.25 * l + 0.15]}
+          worry={mix(0.5, 0, prog(g, wt(57), wt(59)))}
+          smile={0.25}
+          talk={talkAt(g)}
+          blink={blinkAt(g, from + 0.5, wt(60) + 0.2, wt(64) + 0.1)}
         />
       </Stage>
     </AbsoluteFill>

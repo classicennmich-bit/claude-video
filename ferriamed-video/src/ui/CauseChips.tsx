@@ -32,10 +32,10 @@ const Icon: React.FC<{k: number}> = ({k}) => {
 };
 
 const CAUSES = [
-  {t: 'الوراثة', w: 62, x: 110, y: 760},
-  {t: 'الهرمونات', w: 63, x: 640, y: 700},
-  {t: 'الضغط', w: 64, x: 90, y: 1180},
-  {t: 'التغذية', w: 65, x: 660, y: 1120},
+  {t: 'الوراثة', w: 62, x: 590, y: 1480},
+  {t: 'الهرمونات', w: 63, x: 140, y: 1480},
+  {t: 'الضغط', w: 64, x: 590, y: 1610},
+  {t: 'التغذية', w: 65, x: 140, y: 1610},
 ];
 
 /** Cause cards that pop around the character in sync with the voice. */

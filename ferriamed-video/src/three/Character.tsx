@@ -86,7 +86,7 @@ const Arm: React.FC<{side: 1 | -1; a: [number, number, number]; watch?: boolean}
 
 const onHead = (th: number, ph: number, lift = 1.0) =>
   new THREE.Vector3(Math.sin(th) * Math.sin(ph) * 0.132 * 0.93 * lift, Math.cos(th) * 0.132 * 1.1 * lift, Math.sin(th) * Math.cos(ph) * 0.132 * lift);
-const STRAND = new THREE.CylinderGeometry(0.0016, 0.0022, 1, 5);
+const STRAND = new THREE.CylinderGeometry(0.0005, 0.0012, 1, 5);
 STRAND.translate(0, 0.5, 0);
 
 /** Transplanted hair on the front/top of the scalp + hairline drawing + donor-area marks. */
@@ -94,7 +94,7 @@ const Scalp: React.FC<{hairLen: number; hairDensity: number; hairline: number; d
   const strands = useMemo(() => {
     const out: {p: THREE.Vector3; q: THREE.Quaternion}[] = [];
     let i = 0;
-    while (out.length < 340 && i < 4000) {
+    while (out.length < 620 && i < 8000) {
       i++;
       const th = Math.acos(1 - ((i * 0.7548776) % 1) * 0.45);
       const ph = ((i * 0.5698403) % 1) * Math.PI * 2 - Math.PI;
@@ -102,7 +102,7 @@ const Scalp: React.FC<{hairLen: number; hairDensity: number; hairline: number; d
       const p = onHead(th, ph, 0.985);
       const n = onHead(th, ph).normalize();
       const fwd = new THREE.Vector3(0, -0.35, 1).normalize();
-      const dir = n.clone().multiplyScalar(0.55).add(fwd.multiplyScalar(0.45)).normalize();
+      const dir = n.clone().multiplyScalar(0.28).add(fwd.multiplyScalar(0.72)).normalize();
       out.push({p, q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)});
     }
     return out;
@@ -122,7 +122,7 @@ const Scalp: React.FC<{hairLen: number; hairDensity: number; hairline: number; d
     <group>
       {hairLen > 0.01 &&
         strands.slice(0, n).map((s, k) => (
-          <mesh key={k} geometry={STRAND} position={s.p} quaternion={s.q} scale={[1, 0.004 + hairLen * (0.028 + ((k * 7) % 5) * 0.002), 1]}>
+          <mesh key={k} geometry={STRAND} position={s.p} quaternion={s.q} scale={[1, 0.003 + hairLen * (0.02 + ((k * 7) % 5) * 0.0015), 1]}>
             <meshStandardMaterial color="#2B1D16" roughness={0.6} />
           </mesh>
         ))}

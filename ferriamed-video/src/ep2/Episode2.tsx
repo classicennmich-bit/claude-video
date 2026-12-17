@@ -14,13 +14,11 @@ import ENV from '../../public/ep2/env.json';
 /* ---------------- timeline (global seconds, from the dialogue cut in tools/ep2_audio.py) ---------------- */
 export const EP2_DURATION = 45;
 const T = {
-  // doctor line 1 → global = take time + 3.74 ; line 2 → + 6.0 ; line 3 → + 8.75
-  assess: 6.22, hairline: 7.26, after: 10.22, anesth: 11.26, take: 12.7, donor: 14.7, fue: 18.14,
-  implant: 19.3, direction: 22.34, shed: 27.4, weeks: 28.04, grow: 30.16, months: 31.44, differs: 33.52, follow: 35.52,
+  assess: 6.23, hairline: 7.99, anesth: 14.69, take: 15.93, donor: 16.21, fue: 19.41, implant: 21.53, direction: 24.39, shed: 29.59, weeks: 30.11, grow: 31.95, months: 34.47, differs: 35.87, follow: 37.0,
 };
 const SH = {
-  intro: [0, 3.84], assess: [3.84, 10.1], donor: [10.1, 12.6], extract: [12.6, 19.25], implant: [19.25, 24.1],
-  ask: [24.1, 26.1], heal: [26.1, 35.3], together: [35.3, 41.3], end: [41.3, 45],
+  intro: [0, 4.55], assess: [4.55, 9.85], ask1: [9.85, 12.05], donor: [12.05, 15.5], extract: [15.5, 20.45],
+  ask2: [20.45, 21.4], implant: [21.4, 26.0], ask3: [26.0, 28.25], heal: [28.25, 36.75], together: [36.75, 40.1], end: [40.1, 45],
 } as const;
 type ShotK = keyof typeof SH;
 
@@ -52,7 +50,7 @@ const ClinicPair: React.FC<{g: number; pYaw?: number; dYaw?: number; dArm?: [num
       talk={talk('patient', g)}
       smile={pSmile}
       hairline={hairline}
-      blink={blinkAt(g, 1.6, 6.3, 13.1, 25.2, 31.0, 38.9)}
+      blink={blinkAt(g, 1.6, 6.3, 13.1, 25.2, 31.0, 38.4)}
     />
     <Doctor
       position={[0.8, 0, 0.45]}
@@ -71,11 +69,11 @@ const ClinicPair: React.FC<{g: number; pYaw?: number; dYaw?: number; dArm?: [num
 /* ---------- 1 — the question ---------- */
 const Intro: React.FC = () => {
   const g = useG('intro');
-  const k = prog(g, 0, 3.84);
+  const k = prog(g, 0, 4.55, (x) => x);
   return (
     <AbsoluteFill style={{background: '#EFE9E1'}}>
       <Stage mood="bright" keyPos={[-5, 6, 4]}>
-        <CameraRig pos={[mix(1.9, 1.45, k), mix(1.7, 1.55, k), mix(3.8, 3.0, k)]} target={[0.35, 1.15, 0.2]} fov={40} />
+        <CameraRig pos={[mix(-0.6, 0.2, k), mix(1.55, 1.45, k), mix(4.6, 3.7, k)]} target={[0.4, 1.0, 0.25]} fov={42} />
         <ClinicPair g={g} pYaw={0.55} dYaw={-0.1} />
       </Stage>
     </AbsoluteFill>
@@ -93,16 +91,16 @@ const Assess: React.FC = () => {
   const pos = path3(g, [
     [a, [1.25, 1.45, 1.6]],
     [T.hairline - 0.5, [0.95, 1.38, 1.25]],
-    [T.hairline - 0.45, [0.28, 1.36, 0.78]],
-    [b, [0.22, 1.33, 0.68]],
+    [T.hairline - 0.45, [-0.5, 1.45, 1.25]],
+    [b, [-0.42, 1.42, 1.1]],
   ]);
-  const tgt: V3 = g < T.hairline - 0.45 ? [0.25, 1.18, 0.15] : [0.03, 1.22, 0.12];
+  const tgt: V3 = g < T.hairline - 0.45 ? [0.3, 1.18, 0.15] : [0.02, 1.24, 0.1];
   const l = prog(g, T.hairline + 0.3, T.hairline + 0.6, snap) * (1 - prog(g, b - 0.25, b));
   return (
     <AbsoluteFill style={{background: '#EFE9E1'}}>
       <Stage mood="bright" keyPos={[-5, 6, 4]}>
         <CameraRig pos={pos} target={tgt} fov={34} />
-        <ClinicPair g={g} pYaw={g < T.hairline - 0.45 ? 0.5 : 0.1} dYaw={-0.15} dArm={[mix(0.15, 1.2, reach), mix(0, -0.35, reach), mix(0.35, 0.9, reach)]} pen hairline={draw} />
+        <ClinicPair g={g} pYaw={g < T.hairline - 0.45 ? 0.5 : -0.15} dYaw={-0.15} dArm={[mix(0.15, 1.2, reach), mix(0, -0.35, reach), mix(0.35, 0.9, reach)]} pen hairline={draw} />
         <mesh position={[PATIENT_HEAD[0], ringY, PATIENT_HEAD[2]]} rotation-x={Math.PI / 2} scale={ring}>
           <torusGeometry args={[0.2, 0.005, 8, 64]} />
           <meshBasicMaterial color="#5FD0E2" toneMapped={false} transparent opacity={0.9} />
@@ -242,19 +240,25 @@ const Implant: React.FC = () => {
   );
 };
 
-/* ---------- 6 — "and after the operation?" ---------- */
-const Ask: React.FC = () => {
-  const g = useG('ask');
-  const [a, b] = SH.ask;
+/* ---------- patient questions: over the doctor's shoulder onto the patient, small orbit ---------- */
+const askShot = (k: 'ask1' | 'ask2' | 'ask3', side: number): React.FC => () => {
+  const g = useG(k);
+  const [a, b] = SH[k];
+  const p = prog(g, a, b, (x) => x);
+  const ang = 0.55 * side + mix(-0.12, 0.12, p) * side;
+  const r = mix(3.2, 2.8, p);
   return (
     <AbsoluteFill style={{background: '#EFE9E1'}}>
       <Stage mood="bright" keyPos={[-5, 6, 4]}>
-        <CameraRig pos={[mix(0.55, 0.45, prog(g, a, b)), 1.3, mix(1.25, 1.05, prog(g, a, b))]} target={[0.1, 1.2, 0.1]} fov={34} />
-        <ClinicPair g={g} pYaw={0.5} dYaw={-0.1} hairline={1} />
+        <CameraRig pos={[Math.sin(ang) * r + 0.4, 1.5, Math.cos(ang) * r + 0.25]} target={[0.4, 1.05, 0.25]} fov={42} />
+        <ClinicPair g={g} pYaw={0.6} dYaw={-0.2} hairline={k === 'ask1' ? 1 : 1} />
       </Stage>
     </AbsoluteFill>
   );
 };
+const Ask1 = askShot('ask1', 1);
+const Ask2 = askShot('ask2', -0.6);
+const Ask3 = askShot('ask3', 0.4);
 
 /* ---------- 7 — healing timeline (illustrative, no promises) ---------- */
 const STAGES = [
@@ -303,8 +307,8 @@ const Together: React.FC = () => {
   return (
     <AbsoluteFill style={{background: '#EFE9E1'}}>
       <Stage mood="bright" keyPos={[-5, 6, 4]}>
-        <CameraRig pos={[mix(1.2, 1.0, k), 1.45, mix(2.6, 2.2, k)]} target={[0.4, 1.25, 0.25]} fov={36} />
-        <ClinicPair g={g} pYaw={g > 37.9 && g < 40.4 ? 0.15 : 0.55} dYaw={g > 40.3 ? 0.7 : -0.1} hairline={1} pSmile={0.8} />
+        <CameraRig pos={[mix(1.6, 0.6, k), mix(1.5, 1.4, k), mix(3.6, 3.9, k)]} target={[0.4, 1.0, 0.25]} fov={42} />
+        <ClinicPair g={g} pYaw={g < 39.1 ? 0.15 : 0.55} dYaw={g > 39.1 ? -0.1 : 0.4} hairline={1} pSmile={0.8} />
       </Stage>
     </AbsoluteFill>
   );
@@ -333,7 +337,7 @@ const End: React.FC = () => {
   );
 };
 
-const COMP: Record<ShotK, React.FC> = {intro: Intro, assess: Assess, donor: Donor, extract: Extract, implant: Implant, ask: Ask, heal: Heal, together: Together, end: End};
+const COMP: Record<ShotK, React.FC> = {intro: Intro, assess: Assess, ask1: Ask1, donor: Donor, extract: Extract, ask2: Ask2, implant: Implant, ask3: Ask3, heal: Heal, together: Together, end: End};
 
 const Punch: React.FC<{children: React.ReactNode}> = ({children}) => {
   const t = useCurrentFrame() / useVideoConfig().fps;

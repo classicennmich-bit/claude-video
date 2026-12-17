@@ -69,7 +69,7 @@ const Chair: React.FC<{p: V3}> = ({p}) => (
   </group>
 );
 
-export const ClinicSet: React.FC = () => (
+export const ClinicSet: React.FC<{chairRot?: number; children?: React.ReactNode}> = ({chairRot = 0, children}) => (
   <group>
     {/* marble floor + inlay */}
     <B p={[0, -0.05, 0]} s={[16, 0.1, 14]} c="#EFE9E1" r={0.18} />
@@ -132,7 +132,11 @@ export const ClinicSet: React.FC = () => (
     {[-2.2, 0, 2.2].map((x) => <B key={x} p={[x, 6.03, -0.5]} s={[1.6, 0.03, 4]} c="#FFFFFF" e="#FFF4E2" ei={1.1} />)}
     <Pendant p={[-1.4, 3.6, 0.6]} />
     <Pendant p={[1.4, 3.6, 0.6]} />
-    <Chair p={[0, 0, 0.1]} />
+    {/* swivel chair + whoever sits in it turn together */}
+    <group position={[0, 0, 0.1]} rotation-y={chairRot}>
+      <Chair p={[0, 0, 0]} />
+      {children}
+    </group>
   </group>
 );
 
@@ -151,7 +155,7 @@ const ZONES = [
 
 const Seated: React.FC<{g: number; look?: number; smile?: number}> = ({g, look = 0, smile = 0.15}) => (
   <Character
-    position={[0, 0, 0.1]}
+    position={[0, 0, 0]}
     sit
     headYaw={look + float(g, 0.04, 1.1)}
     headPitch={0.04}
@@ -189,8 +193,9 @@ export const ClinicDiagnosis: React.FC = () => {
     <AbsoluteFill style={{background: '#EFE9E1'}}>
       <Stage mood="bright" keyPos={[-5, 6, 4]}>
         <CameraRig pos={pos} target={tgt} fov={32} />
-        <ClinicSet />
-        <Seated g={g} />
+        <ClinicSet>
+          <Seated g={g} />
+        </ClinicSet>
         <group>
           {dots.map((d, i) => (
             <mesh key={i} position={d} scale={map * (0.7 + 0.3 * Math.sin(g * 4 + i))}>
@@ -247,22 +252,24 @@ export const ClinicPlan: React.FC = () => {
   const {from, to} = SHOTS.journey;
   const k = prog(g, from, to, (x) => x);
   // over-the-shoulder: character seated, facing the big display
-  const pos: V3 = [mix(1.7, 1.35, k), mix(2.0, 1.9, k), mix(4.6, 4.0, k)];
-  const panel = prog(g, from + 0.15, from + 0.6, snap) * (1 - prog(g, to - 0.3, to));
+  const pos: V3 = [mix(2.4, 2.1, k), mix(1.65, 1.6, k), mix(3.4, 3.0, k)];
+  // the chair turns from the camera to face the big display
+  const swivel = Math.PI * 0.78 * prog(g, from + 0.05, from + 1.0, snap);
+  const panel = prog(g, from + 0.7, from + 1.1, snap) * (1 - prog(g, to - 0.3, to));
   return (
     <AbsoluteFill style={{background: '#EFE9E1'}}>
       <Stage mood="bright" keyPos={[-5, 6, 4]}>
-        <CameraRig pos={pos} target={[-0.15, 1.45, -2.8]} fov={42} />
-        <ClinicSet />
-        <Character
-          position={[0, 0, 0.1]}
-          rotation-y={Math.PI}
+        <CameraRig pos={pos} target={[-0.35, 1.25, -1.0]} fov={48} />
+        <ClinicSet chairRot={swivel}>
+          <Character
+          position={[0, 0, 0]}
           sit
-          headYaw={float(g, 0.05, 1.1)}
+          headYaw={mix(0.5, 0, prog(g, from + 0.1, from + 1.0)) * (1 - prog(g, to, to + 1)) + float(g, 0.05, 1.1)}
           headPitch={-0.12}
           rArm={[0.75, 0.05, 0.75]}
           lArm={[0.75, 0.05, 0.75]}
-        />
+          />
+        </ClinicSet>
       </Stage>
       {/* the plan, crisp HTML on a glass card */}
       <div style={{position: 'absolute', top: 150, left: 90, right: 90, opacity: panel, transform: `translateY(${(1 - panel) * 30}px) scale(${0.96 + 0.04 * panel})`}}>

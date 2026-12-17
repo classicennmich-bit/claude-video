@@ -1,5 +1,6 @@
 import {Composition, continueRender, delayRender, staticFile} from 'remotion';
 import {Film} from './Film';
+import {Episode2} from './ep2/Episode2';
 import {DURATION_S, FPS, H, W} from './theme';
 
 const handle = delayRender('fonts');
@@ -20,5 +21,8 @@ Promise.all(
 ).then(() => continueRender(handle));
 
 export const RemotionRoot = () => (
-  <Composition id="FerriaMedHairLoss" component={Film} durationInFrames={DURATION_S * FPS} fps={FPS} width={W} height={H} />
+  <>
+    <Composition id="FerriaMedHairLoss" component={Film} durationInFrames={DURATION_S * FPS} fps={FPS} width={W} height={H} />
+    <Composition id="FerriaMedEp2FUE" component={Episode2} durationInFrames={45 * FPS} fps={FPS} width={W} height={H} />
+  </>
 );

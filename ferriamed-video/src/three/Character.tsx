@@ -24,13 +24,19 @@ export type Pose = {
   talk?: number;
   /** seated on a chair (seat height ≈ 0.48) */
   sit?: boolean;
+  /** episode 2 scalp layers: transplanted hair length (0 none … 1 grown), how much of it shows (0…1),
+   *  hairline drawing progress (0…1), donor-area highlight (0…1) */
+  hairLen?: number;
+  hairDensity?: number;
+  hairline?: number;
+  donor?: number;
   walk?: number;
   stride?: number;
 };
 
 const Mat: React.FC<{c: string; r?: number; m?: number}> = ({c, r = 0.7, m = 0}) => <meshStandardMaterial color={c} roughness={r} metalness={m} />;
 
-const Hand: React.FC = () => (
+export const Hand: React.FC = () => (
   <group>
     <mesh castShadow scale={[0.85, 1.15, 0.6]}>
       <sphereGeometry args={[0.048, 20, 20]} />
@@ -78,7 +84,74 @@ const Arm: React.FC<{side: 1 | -1; a: [number, number, number]; watch?: boolean}
   </group>
 );
 
-export const Head: React.FC<{blink?: number; worry?: number; smile?: number; talk?: number}> = ({blink = 0, worry = 0, smile = 0, talk = 0}) => {
+const onHead = (th: number, ph: number, lift = 1.0) =>
+  new THREE.Vector3(Math.sin(th) * Math.sin(ph) * 0.132 * 0.93 * lift, Math.cos(th) * 0.132 * 1.1 * lift, Math.sin(th) * Math.cos(ph) * 0.132 * lift);
+const STRAND = new THREE.CylinderGeometry(0.0016, 0.0022, 1, 5);
+STRAND.translate(0, 0.5, 0);
+
+/** Transplanted hair on the front/top of the scalp + hairline drawing + donor-area marks. */
+const Scalp: React.FC<{hairLen: number; hairDensity: number; hairline: number; donor: number}> = ({hairLen, hairDensity, hairline, donor}) => {
+  const strands = useMemo(() => {
+    const out: {p: THREE.Vector3; q: THREE.Quaternion}[] = [];
+    let i = 0;
+    while (out.length < 340 && i < 4000) {
+      i++;
+      const th = Math.acos(1 - ((i * 0.7548776) % 1) * 0.45);
+      const ph = ((i * 0.5698403) % 1) * Math.PI * 2 - Math.PI;
+      if (Math.abs(ph) > 1.35 || th > 0.66 || (Math.abs(ph) > 0.9 && th > 0.45)) continue;
+      const p = onHead(th, ph, 0.985);
+      const n = onHead(th, ph).normalize();
+      const fwd = new THREE.Vector3(0, -0.35, 1).normalize();
+      const dir = n.clone().multiplyScalar(0.55).add(fwd.multiplyScalar(0.45)).normalize();
+      out.push({p, q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)});
+    }
+    return out;
+  }, []);
+  const line = useMemo(() => {
+    const pts = Array.from({length: 25}, (_, k) => onHead(0.66 - 0.12 * Math.abs(k / 12 - 1) ** 2, -1.15 + (k / 24) * 2.3, 1.03));
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.0028, 6, false);
+  }, []);
+  line.setDrawRange(0, Math.floor(line.index!.count * Math.min(1, hairline)));
+  const donorDots = useMemo(() => {
+    const out: THREE.Vector3[] = [];
+    for (let a = 0; a < 9; a++) for (let b = 0; b < 5; b++) out.push(onHead(1.05 + b * 0.13, Math.PI - 1.0 + a * 0.25, 1.02));
+    return out;
+  }, []);
+  const n = Math.floor(strands.length * hairDensity);
+  return (
+    <group>
+      {hairLen > 0.01 &&
+        strands.slice(0, n).map((s, k) => (
+          <mesh key={k} geometry={STRAND} position={s.p} quaternion={s.q} scale={[1, 0.004 + hairLen * (0.028 + ((k * 7) % 5) * 0.002), 1]}>
+            <meshStandardMaterial color="#2B1D16" roughness={0.6} />
+          </mesh>
+        ))}
+      {hairline > 0 && (
+        <mesh geometry={line}>
+          <meshBasicMaterial color="#E2BE72" toneMapped={false} />
+        </mesh>
+      )}
+      {donor > 0 &&
+        donorDots.map((d, k) => (
+          <mesh key={k} position={d} scale={donor * (0.8 + 0.2 * Math.sin(k))}>
+            <sphereGeometry args={[0.0045, 8, 8]} />
+            <meshBasicMaterial color="#3FB6CC" toneMapped={false} />
+          </mesh>
+        ))}
+    </group>
+  );
+};
+
+export const Head: React.FC<{blink?: number; worry?: number; smile?: number; talk?: number; hairLen?: number; hairDensity?: number; hairline?: number; donor?: number}> = ({
+  blink = 0,
+  worry = 0,
+  smile = 0,
+  talk = 0,
+  hairLen = 0,
+  hairDensity = 1,
+  hairline = 0,
+  donor = 0,
+}) => {
   const mouth = useMemo(() => {
     // curved mouth line; curvature driven by `smile`
     const pts = [-1, -0.5, 0, 0.5, 1].map((x) => new THREE.Vector3(x * 0.028, x * x * 0.012 * smile - 0.004 * smile, 0));
@@ -86,6 +159,7 @@ export const Head: React.FC<{blink?: number; worry?: number; smile?: number; tal
   }, [smile]);
   return (
     <group>
+      <Scalp hairLen={hairLen} hairDensity={hairDensity} hairline={hairline} donor={donor} />
       {/* bald head + face */}
       <mesh castShadow scale={[0.93, 1.1, 1]}>
         <sphereGeometry args={[0.132, 56, 56]} />
@@ -197,6 +271,10 @@ export const Character: React.FC<Pose & JSX.IntrinsicElements['group']> = ({
   smile = 0,
   talk = 0,
   sit = false,
+  hairLen = 0,
+  hairDensity = 1,
+  hairline = 0,
+  donor = 0,
   walk = 0,
   stride = 0,
   ...g
@@ -283,7 +361,7 @@ export const Character: React.FC<Pose & JSX.IntrinsicElements['group']> = ({
       <Arm side={1} a={rArm} />
       <Arm side={-1} a={lArm} watch />
       <group position={[0, 1.66, 0.0]} rotation={[headPitch, headYaw, headRoll]}>
-        <Head blink={blink} worry={worry} smile={smile} talk={talk} />
+        <Head blink={blink} worry={worry} smile={smile} talk={talk} hairLen={hairLen} hairDensity={hairDensity} hairline={hairline} donor={donor} />
       </group>
       </group>
     </group>
